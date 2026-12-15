@@ -9,11 +9,10 @@ import {
   type VitalLevel,
 } from '../stores/healthStore'
 
-const calPct = computed(() =>
-  Math.min(100, Math.round((todayCalories.value / store.alertRules.calorieGoal) * 100)),
+const waterRingCircum = 2 * Math.PI * 44
+const waterRingOffset = computed(
+  () => waterRingCircum * (1 - waterSummary.value.ratio / 100),
 )
-const calCircum = 2 * Math.PI * 46
-const calOffset = computed(() => calCircum * (1 - calPct.value / 100))
 
 const stepPct = computed(() =>
   Math.min(100, Math.round((store.steps.today / store.alertRules.stepGoal) * 100)),
@@ -22,8 +21,8 @@ const stepCircum = 2 * Math.PI * 32
 const stepOffset = computed(() => stepCircum * (1 - stepPct.value / 100))
 
 function statusMeta(level: VitalLevel) {
-  if (level === 'ALERT') return { cls: 'text-crimson', icon: '!', label: '异常警示' }
-  if (level === 'WARN') return { cls: 'text-ochre', icon: '▲', label: '偏高留意' }
+  if (level === 'ALERT') return { cls: 'text-crimson', icon: '!', label: '偏高警示' }
+  if (level === 'WARN') return { cls: 'text-ochre', icon: '▲', label: '有点偏高' }
   return { cls: 'text-jade', icon: '✓', label: '正常' }
 }
 
@@ -42,13 +41,13 @@ const highCount7d = computed(
 
 const trendSummary = computed(() =>
   highCount7d.value === 0
-    ? '近 7 天血压全部平稳，继续保持。'
+    ? '近 7 天血压一直很稳，继续保持。'
     : `近 7 天血压整体平稳，有 ${highCount7d.value} 次偏高。`,
 )
 
 const panelSpeech = computed(
   () =>
-    `今日已摄入 ${todayCalories.value} 千卡，盐分 ${waterSummary.value.totalSalt} 克，${waterSummary.value.status}。最新血压 ${store.vitals.latest.sys} 舒张压 ${store.vitals.latest.dia}，${bpMeta.value.label}。${trendSummary.value}`,
+    `${waterSummary.value.dietHeadline}。今天喝了 ${waterSummary.value.cupsDrunk} 杯水，目标 ${waterSummary.value.targetCups} 杯。最近一次高压 ${store.vitals.latest.sys}、低压 ${store.vitals.latest.dia}，${bpMeta.value.label}。${trendSummary.value}`,
 )
 
 const sparkPoints = computed(() =>
@@ -64,12 +63,12 @@ const sparkPolyline = computed(() => sparkPoints.value.map((p) => `${p.x},${p.y}
 
 <template>
   <div class="flex flex-col gap-4">
-    <!-- 1. MyFitnessPal 风格今日饮食与水分总览环 -->
+    <!-- 1. 吃喝总结卡（生活结论优先，热量/克数退为次要信息） -->
     <section
-      class="rounded-[22px] border border-ink/[0.06] bg-surface p-5 shadow-[0_1px_4px_rgba(22,35,31,0.03)]"
+      class="rounded-[24px] border border-ink/[0.06] bg-surface p-5 shadow-[0_2px_10px_rgba(35,32,28,0.04)]"
     >
       <div class="flex items-center justify-between gap-2">
-        <h2 class="e-body font-bold text-ink">今日饮食与水分</h2>
+        <h2 class="e-body font-bold text-ink">今日吃喝情况</h2>
         <button
           type="button"
           class="inline-flex min-h-[42px] items-center gap-1.5 rounded-full px-3.5 font-semibold transition-colors"
@@ -79,101 +78,104 @@ const sparkPolyline = computed(() => sparkPoints.value.map((p) => `${p.x},${p.y}
           @click="toggleSpeak('panel', panelSpeech)"
         >
           <Icon :name="store.speakingId === 'panel' ? 'pause' : 'speaker'" :size="17" />
-          <span class="e-sub">{{ store.speakingId === 'panel' ? '暂停' : '听总结' }}</span>
+          <span class="e-sub">{{ store.speakingId === 'panel' ? '暂停' : '读给我听' }}</span>
         </button>
       </div>
 
+      <!-- Plain-spoken headline first -->
+      <div
+        class="e-title mt-3 font-bold"
+        :class="waterSummary.totalSalt >= 3 ? 'text-ochre' : 'text-jade'"
+      >
+        {{ waterSummary.dietHeadline }}
+      </div>
+
       <div class="mt-4 flex items-center gap-5">
-        <div class="relative h-[112px] w-[112px] shrink-0">
-          <svg width="112" height="112" viewBox="0 0 112 112">
-            <circle cx="56" cy="56" r="46" fill="none" stroke="#ecf4f1" stroke-width="10" />
+        <div class="relative h-[106px] w-[106px] shrink-0">
+          <svg width="106" height="106" viewBox="0 0 106 106">
+            <circle cx="53" cy="53" r="44" fill="none" stroke="#e6f5fa" stroke-width="10" />
             <circle
-              cx="56"
-              cy="56"
-              r="46"
+              cx="53"
+              cy="53"
+              r="44"
               fill="none"
-              stroke="#1f5e4d"
+              stroke="#2794b8"
               stroke-width="10"
               stroke-linecap="round"
-              :stroke-dasharray="calCircum"
-              :stroke-dashoffset="calOffset"
-              transform="rotate(-90 56 56)"
+              :stroke-dasharray="waterRingCircum"
+              :stroke-dashoffset="waterRingOffset"
+              transform="rotate(-90 53 53)"
             />
           </svg>
           <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-            <span class="tabular text-[23px] font-bold leading-none text-ink">{{
-              todayCalories
-            }}</span>
-            <span class="mt-1 text-[13px] font-medium text-ink-sub">千卡</span>
+            <span class="tabular text-[22px] font-bold leading-none text-ink"
+              >{{ waterSummary.cupsDrunk }}<span class="text-[14px] text-ink-sub">/{{ waterSummary.targetCups }}</span></span
+            >
+            <span class="mt-1 text-[13px] font-medium text-ink-sub">杯水</span>
           </div>
         </div>
 
-        <div class="flex min-w-0 flex-1 flex-col gap-3">
+        <div class="flex min-w-0 flex-1 flex-col gap-2.5">
           <div>
-            <div class="text-[14px] text-ink-sub">今日盐分</div>
-            <div
-              class="e-body tabular mt-0.5 font-bold"
-              :class="waterSummary.totalSalt >= 3 ? 'text-ochre' : 'text-jade'"
-            >
-              {{ waterSummary.totalSalt >= 3 ? '▲ 偏咸' : '✓ 适中' }}
-              {{ waterSummary.totalSalt }}g
+            <div class="text-[14px] text-ink-sub">喝水提醒</div>
+            <div class="e-body mt-0.5 font-bold text-ink">
+              {{
+                waterSummary.remainingCups > 0
+                  ? `再喝 ${waterSummary.remainingCups} 杯就够了`
+                  : '今天喝水已达标'
+              }}
             </div>
           </div>
-          <div>
-            <div class="text-[14px] text-ink-sub">水分平衡</div>
-            <div class="e-body tabular mt-0.5 font-bold text-water">
-              {{ waterSummary.remaining > 0 ? `还差 ${waterSummary.remaining}ml` : '今日已达标' }}
-            </div>
+          <div class="tabular text-[13.5px] text-ink-faint">
+            参考估算：约 {{ todayCalories }} 千卡 · 盐约 {{ waterSummary.totalSalt }}g
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 2. 最新体征色带与蓝牙/手动测量 -->
+    <!-- 2. 血压与心率（已连血压计，去“BLE”与“体征”） -->
     <section
-      class="rounded-[22px] border border-ink/[0.06] bg-surface p-5 shadow-[0_1px_4px_rgba(22,35,31,0.03)]"
+      class="rounded-[24px] border border-ink/[0.06] bg-surface p-5 shadow-[0_2px_10px_rgba(35,32,28,0.04)]"
     >
-      <div class="flex items-baseline justify-between gap-2">
+      <div class="flex items-center justify-between gap-2">
         <h2 class="e-body flex items-center gap-2 font-bold text-ink">
-          <Icon name="heart" :size="20" class="text-jade" />
-          <span>最新体征</span>
+          <Icon name="heart" :size="23" />
+          <span>血压与心率</span>
         </h2>
-        <span class="text-[13.5px] font-medium text-ink-sub">{{
-          store.vitals.latest.bpSource
-        }}</span>
+        <span class="rounded-full bg-jade-soft px-2.5 py-0.5 text-[13px] font-semibold text-jade">
+          {{ store.vitals.latest.bpSource }}
+        </span>
       </div>
 
       <div class="mt-4">
         <div class="flex items-baseline justify-between gap-2">
-          <span class="e-sub font-semibold text-ink-sub">血压</span>
+          <span class="e-sub font-semibold text-ink-sub">高压 / 低压</span>
           <span class="e-title tabular font-bold text-ink">
             {{ store.vitals.latest.sys }}/{{ store.vitals.latest.dia }}
-            <span class="text-[14px] font-medium text-ink-sub">mmHg</span>
           </span>
         </div>
 
-        <!-- 3-Zone High-Contrast Color Band (Refined Muted Semantic Stops) -->
         <div
-          class="relative mt-2.5 h-2.5 w-full rounded-full"
+          class="relative mt-2.5 h-3 w-full rounded-full"
           style="
             background: linear-gradient(
               90deg,
-              #2a7d65 0%,
-              #2a7d65 54%,
-              #cf7b2a 54%,
-              #cf7b2a 78%,
-              #c2382b 78%,
-              #c2382b 100%
+              #169b84 0%,
+              #169b84 54%,
+              #e2832c 54%,
+              #e2832c 78%,
+              #d63b2f 78%,
+              #d63b2f 100%
             );
           "
         >
           <div
-            class="absolute top-1/2 h-[18px] w-[18px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[4px] border-ink bg-white shadow-sm"
+            class="absolute top-1/2 h-[20px] w-[20px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[4px] border-ink bg-white shadow-sm"
             :style="{ left: bpGaugeLeft + '%' }"
           />
         </div>
 
-        <div class="mt-2 flex items-center justify-between text-[14px]">
+        <div class="mt-2 flex items-center justify-between text-[14.5px]">
           <span class="font-bold" :class="bpMeta.cls">{{ bpMeta.icon }} {{ bpMeta.label }}</span>
           <span class="text-ink-faint">{{ store.vitals.latest.bpTime }}</span>
         </div>
@@ -195,51 +197,51 @@ const sparkPolyline = computed(() => sparkPoints.value.map((p) => `${p.x},${p.y}
 
       <button
         type="button"
-        class="e-body mt-4 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border border-jade/18 bg-jade-soft font-bold text-jade transition-colors active:bg-jade/15"
+        class="e-body mt-4 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border border-jade/20 bg-jade-soft font-bold text-jade transition-colors active:bg-jade/15"
         @click="store.activeModal = 'vitals'"
       >
-        <Icon name="bluetooth" :size="19" />
-        <span>测一测 / 记体征</span>
+        <Icon name="heart" :size="20" />
+        <span>去量血压</span>
       </button>
     </section>
 
-    <!-- 3. 今日步数与 7 天大字结论 -->
+    <!-- 3. 今日步数与近7天趋势结论 -->
     <section
-      class="rounded-[22px] border border-ink/[0.06] bg-surface p-5 shadow-[0_1px_4px_rgba(22,35,31,0.03)]"
+      class="rounded-[24px] border border-ink/[0.06] bg-surface p-5 shadow-[0_2px_10px_rgba(35,32,28,0.04)]"
     >
       <div class="flex items-center justify-between gap-3">
         <div>
           <h2 class="e-body flex items-center gap-2 font-bold text-ink">
-            <Icon name="walk" :size="20" class="text-jade" />
-            <span>今日步数</span>
+            <Icon name="walk" :size="23" />
+            <span>今日走路</span>
           </h2>
           <div class="e-title tabular mt-1.5 font-bold text-ink">
             {{ store.steps.today.toLocaleString() }}
             <span class="text-[14px] font-medium text-ink-sub"
-              >/ {{ store.alertRules.stepGoal.toLocaleString() }}</span
+              >/ {{ store.alertRules.stepGoal.toLocaleString() }} 步</span
             >
           </div>
           <div class="mt-1 flex items-center gap-3 text-[13.5px] text-ink-sub">
-            <span>微信运动已同步</span>
+            <span>微信步数已同步</span>
             <button
               type="button"
               class="font-semibold text-jade underline underline-offset-2"
               @click="store.activeModal = 'manualSteps'"
             >
-              手动补录
+              手动记步
             </button>
           </div>
         </div>
 
         <div class="relative h-[78px] w-[78px] shrink-0">
           <svg width="78" height="78" viewBox="0 0 78 78">
-            <circle cx="39" cy="39" r="32" fill="none" stroke="#ecf4f1" stroke-width="8" />
+            <circle cx="39" cy="39" r="32" fill="none" stroke="#e6f6f2" stroke-width="8" />
             <circle
               cx="39"
               cy="39"
               r="32"
               fill="none"
-              stroke="#1f5e4d"
+              stroke="#169b84"
               stroke-width="8"
               stroke-linecap="round"
               :stroke-dasharray="stepCircum"
@@ -256,10 +258,10 @@ const sparkPolyline = computed(() => sparkPoints.value.map((p) => `${p.x},${p.y}
       <div class="mt-4 border-t border-ink/[0.07] pt-4">
         <div class="e-body font-bold text-ink">{{ trendSummary }}</div>
         <svg class="mt-2.5 h-[76px] w-full" viewBox="0 0 326 76" preserveAspectRatio="none">
-          <rect x="8" y="30" width="310" height="28" rx="6" fill="#ecf4f1" />
+          <rect x="8" y="30" width="310" height="28" rx="6" fill="#e6f6f2" />
           <polyline
             fill="none"
-            stroke="#1f5e4d"
+            stroke="#169b84"
             stroke-width="2.8"
             stroke-linecap="round"
             stroke-linejoin="round"
@@ -270,17 +272,17 @@ const sparkPolyline = computed(() => sparkPoints.value.map((p) => `${p.x},${p.y}
               :cx="p.x"
               :cy="p.y"
               :r="p.high ? 5.5 : 4"
-              :fill="p.high ? '#b45a1a' : '#1f5e4d'"
+              :fill="p.high ? '#d46515' : '#169b84'"
               stroke="#ffffff"
               stroke-width="2"
             />
-            <text :x="p.x" y="74" text-anchor="middle" font-size="11" fill="#4d5e58">
+            <text :x="p.x" y="74" text-anchor="middle" font-size="11" fill="#5c564e">
               {{ p.day }}
             </text>
           </template>
         </svg>
         <div class="mt-1 text-[13.5px] text-ink-faint">
-          更详细的 30 天多曲线已同步至子女端
+          近一个月详细变化已同步给女儿查看
         </div>
       </div>
     </section>

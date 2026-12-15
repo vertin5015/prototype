@@ -1,31 +1,36 @@
 @import "tailwindcss";
 
 @theme {
-  /* 温润青釉 · 苹果健康人文风 (Single Cohesive Accent + Restrained Neutrals) */
-  --color-stage: #eceeeb;
-  --color-canvas: #f6f7f5;
+  /* 明快松石绿 + 极浅暖米色 · 温暖适老亲和风 */
+  --color-stage: #f1eee6;
+  --color-canvas: #faf8f3;
   --color-surface: #ffffff;
-  --color-surface-soft: #eff2f0;
+  --color-surface-soft: #f3efe6;
 
-  --color-ink: #16231f;
-  --color-ink-sub: #4d5e58;
-  --color-ink-faint: #677771;
+  --color-ink: #23201c;
+  --color-ink-sub: #5c564e;
+  --color-ink-faint: #7a736a;
 
-  --color-jade: #1f5e4d;
-  --color-jade-hover: #17493b;
-  --color-jade-soft: #ecf4f1;
+  /* Bright Turquoise Primary */
+  --color-jade: #169b84;
+  --color-jade-hover: #11806c;
+  --color-jade-soft: #e6f6f2;
 
-  --color-ai-ink: #183634;
-  --color-ai-soft: #eaf1ef;
+  /* Harmonious Warm Teal for Xiao'an Voice Companion */
+  --color-ai-ink: #12826f;
+  --color-ai-soft: #e5f5f1;
 
-  --color-water: #2e7890;
-  --color-water-soft: #ebf4f7;
+  /* Clear Sky-Teal for Water Progress */
+  --color-water: #2794b8;
+  --color-water-soft: #e6f5fa;
 
-  --color-ochre: #b45a1a;
-  --color-ochre-soft: #fdf3e7;
+  /* Warm Amber-Orange for Caution / Missed / Salty */
+  --color-ochre: #d46515;
+  --color-ochre-soft: #fff2e5;
 
-  --color-crimson: #c2382b;
-  --color-crimson-soft: #fceceb;
+  /* Clear Warm Crimson for SOS / Alert */
+  --color-crimson: #d63b2f;
+  --color-crimson-soft: #feeceb;
 
   --font-sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
 }
@@ -56,20 +61,19 @@ body {
 
 .e-title {
   font-size: var(--e-title);
-  line-height: 1.25;
+  line-height: 1.28;
 }
 
 .e-body {
   font-size: var(--e-body);
-  line-height: 1.4;
+  line-height: 1.42;
 }
 
 .e-sub {
   font-size: var(--e-sub);
-  line-height: 1.4;
+  line-height: 1.42;
 }
 
-/* Hide scrollbars cleanly inside mobile viewport */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -78,7 +82,6 @@ body {
   scrollbar-width: none;
 }
 
-/* Crisp standard modal & bottom sheet transitions (NO iOS recession) */
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -96,6 +99,26 @@ body {
 .sheet-leave-to {
   transform: translateY(28px);
   opacity: 0;
+}
+
+/* Gentle outgoing call ripple for SOS active screen */
+@keyframes sosRipple {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+.sos-ripple {
+  animation: sosRipple 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.sos-ripple-delay {
+  animation: sosRipple 1.9s cubic-bezier(0.22, 1, 0.36, 1) 0.75s infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

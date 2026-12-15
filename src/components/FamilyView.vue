@@ -5,7 +5,9 @@ import {
   store,
   waterSummary,
   todayCalories,
+  sleepDurationText,
   showToast,
+  sendFamilyVoiceReminder,
 } from '../stores/healthStore'
 
 const bindCodeInput = ref('')
@@ -75,74 +77,91 @@ const chartConfig = computed(() => {
   return { W, H, padL, padR, padT, plotW, plotH, minV, maxV, bandY1, bandY2, primary, dia }
 })
 
-const blockedRate = computed(() => {
-  const total = store.guardrailLogs.length
-  if (!total) return '100%'
-  const blocked = store.guardrailLogs.filter((g) => g.verdict !== '通过').length
-  return `${blocked}/${total} 条已拦截`
-})
+function openAddMed() {
+  store.editingMedId = null
+  store.activeModal = 'medForm'
+}
 
-function deleteMed(id: string) {
-  store.medications = store.medications.filter((m) => m.id !== id)
-  showToast('已删除该药品提醒（已同步老人端）')
+function openEditMed(id: string) {
+  store.editingMedId = id
+  store.activeModal = 'medForm'
 }
 
 function setPrimaryContact(id: string) {
   store.contacts.forEach((c) => {
     c.primary = c.id === id
   })
-  showToast('已更新首选 SOS 紧急联系人')
+  showToast('已更新首选紧急联系人')
 }
 
 function bindByCode() {
   const c = bindCodeInput.value.replace(/\s+/g, '')
   if (c.length < 6) {
-    showToast('请输入 6 位亲情绑定码')
+    showToast('请输入 6 位亲情码')
     return
   }
   bindCodeInput.value = ''
   showToast('亲情绑定成功，已同步长辈健康档案')
 }
+
+function callMom() {
+  showToast(`正在呼叫 ${activeElder.value?.relation}（${activeElder.value?.name}）…`)
+}
 </script>
 
 <template>
   <div class="flex flex-col gap-3.5">
-    <!-- TAB 1: 监护概览 -->
+    <!-- TAB 1: 今天（亲情监护概览 — 去 Demo 按钮、加关怀行动出口） -->
     <template v-if="store.familyTab === 'overview'">
-      <!-- Unread Alerts Banner -->
+      <!-- Unread Care Alerts with Direct Call / Voice Action -->
       <div
         v-for="alert in unreadAlerts.slice(0, 2)"
         :key="alert.id"
-        class="flex flex-col gap-2 rounded-2xl border border-crimson/25 bg-crimson-soft p-4"
+        class="flex flex-col gap-2.5 rounded-[22px] border border-crimson/22 bg-crimson-soft p-4"
       >
         <div class="flex items-center justify-between gap-2 text-[15px] font-bold text-crimson">
           <span class="flex items-center gap-1.5">
-            <Icon name="alert" :size="17" />
+            <Icon name="alert" :size="18" />
             <span>{{ alert.title }}</span>
           </span>
           <button
             type="button"
-            class="min-h-[30px] rounded-lg bg-white/85 px-2.5 text-[12.5px] font-semibold text-ink"
+            class="text-[12.5px] font-semibold text-ink-sub"
             @click="alert.read = true"
           >
-            标为已读
+            知道了
           </button>
         </div>
         <div class="text-[14px] leading-relaxed text-ink">{{ alert.detail }}</div>
-        <div class="text-[12px] text-ink-sub">{{ alert.time }} · 微信服务通知已推送</div>
-      </div>
-
-      <!-- Today's 6-KPI Grid -->
-      <section class="rounded-[20px] border border-ink/[0.06] bg-surface p-4 shadow-[0_1px_4px_rgba(22,35,31,0.03)]">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-[16px] font-bold text-ink">今日健康概览</h2>
+        <div class="flex items-center gap-2 pt-0.5">
           <button
             type="button"
-            class="min-h-[34px] rounded-lg bg-surface-soft px-3 text-[13px] font-semibold text-ink"
-            @click="store.role = 'ELDER'"
+            class="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-crimson px-3.5 text-[13px] font-bold text-white"
+            @click="callMom"
           >
-            切回老人端
+            <Icon name="phone" :size="14" />
+            <span>给{{ activeElder?.relation }}打个电话</span>
           </button>
+          <button
+            type="button"
+            class="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-white px-3.5 text-[13px] font-semibold text-ink shadow-xs"
+            @click="
+              sendFamilyVoiceReminder('妈，刚看到提醒，记得先坐下歇会儿别着急，等会我给您回电话。')
+            "
+          >
+            <Icon name="mic" :size="14" class="text-jade" />
+            <span>发语音叮嘱</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Today's 6-KPI Care Grid -->
+      <section
+        class="rounded-[22px] border border-ink/[0.06] bg-surface p-4 shadow-[0_2px_10px_rgba(35,32,28,0.04)]"
+      >
+        <div class="flex items-center justify-between">
+          <h2 class="text-[16px] font-bold text-ink">今日状态</h2>
+          <span class="text-[12.5px] text-ink-faint">{{ store.vitals.latest.bpTime }} 更新</span>
         </div>
 
         <div class="mt-3 grid grid-cols-2 gap-2.5">
@@ -163,7 +182,7 @@ function bindByCode() {
             >
               {{
                 store.vitals.latest.bpStatus === 'ALERT'
-                  ? '! 危急异常'
+                  ? '! 血压偏高'
                   : store.vitals.latest.bpStatus === 'WARN'
                     ? '▲ 轻度偏高'
                     : '✓ 正常范围'
@@ -180,20 +199,24 @@ function bindByCode() {
           </div>
 
           <div class="rounded-2xl bg-canvas p-3">
-            <div class="text-[12.5px] text-ink-sub">饮食热量与盐分</div>
-            <div class="tabular mt-1 text-[20px] font-bold text-ink">{{ todayCalories }} 千卡</div>
-            <div
-              class="mt-0.5 text-[12.5px] font-semibold"
-              :class="waterSummary.totalSalt >= 3 ? 'text-ochre' : 'text-jade'"
-            >
-              盐分约 {{ waterSummary.totalSalt }}g
+            <div class="text-[12.5px] text-ink-sub">今日饮食</div>
+            <div class="tabular mt-1 text-[18px] font-bold text-ink">
+              {{ waterSummary.totalSalt >= 3 ? '盐分偏高' : '饮食清淡' }}
+            </div>
+            <div class="mt-0.5 flex items-center justify-between gap-1">
+              <span
+                class="tabular text-[12px] font-semibold"
+                :class="waterSummary.totalSalt >= 3 ? 'text-ochre' : 'text-jade'"
+              >
+                盐约 {{ waterSummary.totalSalt }}g · {{ todayCalories }}千卡
+              </span>
             </div>
           </div>
 
           <div class="rounded-2xl bg-canvas p-3">
-            <div class="text-[12.5px] text-ink-sub">饮水与水分平衡</div>
+            <div class="text-[12.5px] text-ink-sub">今日喝水</div>
             <div class="tabular mt-1 text-[20px] font-bold text-ink">
-              {{ store.waterMl }}/{{ waterSummary.targetMl }}ml
+              {{ waterSummary.cupsDrunk }} / {{ waterSummary.targetCups }} 杯
             </div>
             <div
               class="mt-0.5 text-[12.5px] font-semibold"
@@ -204,7 +227,7 @@ function bindByCode() {
           </div>
 
           <div class="rounded-2xl bg-canvas p-3">
-            <div class="text-[12.5px] text-ink-sub">今日服药打卡</div>
+            <div class="text-[12.5px] text-ink-sub">吃药打卡</div>
             <div class="tabular mt-1 text-[20px] font-bold text-ink">
               {{ takenCount }} / {{ enabledMeds.length }} 次
             </div>
@@ -212,27 +235,33 @@ function bindByCode() {
               class="mt-0.5 text-[12.5px] font-semibold"
               :class="takenCount < enabledMeds.length ? 'text-ochre' : 'text-jade'"
             >
-              {{ takenCount === enabledMeds.length ? '✓ 全部已服' : `待服 ${enabledMeds.length - takenCount} 次` }}
+              {{
+                takenCount === enabledMeds.length
+                  ? '✓ 今日已全服'
+                  : `还有 ${enabledMeds.length - takenCount} 次待服`
+              }}
             </div>
           </div>
 
           <div class="rounded-2xl bg-canvas p-3">
-            <div class="text-[12.5px] text-ink-sub">昨晚睡眠 / 步数</div>
-            <div class="tabular mt-1 text-[20px] font-bold text-ink">
-              {{ store.sleep.hours }}h · {{ store.steps.today }}
+            <div class="text-[12.5px] text-ink-sub">睡眠与步数</div>
+            <div class="tabular mt-1 text-[17px] font-bold text-ink">
+              {{ sleepDurationText }}
             </div>
             <div class="mt-0.5 text-[12.5px] font-semibold text-jade">
-              {{ store.sleep.feeling }} · {{ store.exercise.type }}{{ store.exercise.minutes }}分
+              {{ store.sleep.feeling }} · {{ store.steps.today }}步
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Meal Records Breakdown -->
-      <section class="rounded-[20px] border border-ink/[0.06] bg-surface p-4 shadow-[0_1px_4px_rgba(22,35,31,0.03)]">
+      <!-- Meal Records with Warm Tableware Placeholder & Voice Reminder Action -->
+      <section
+        class="rounded-[22px] border border-ink/[0.06] bg-surface p-4 shadow-[0_2px_10px_rgba(35,32,28,0.04)]"
+      >
         <div class="flex items-center justify-between gap-2 pb-2">
-          <h2 class="text-[16px] font-bold text-ink">今日三餐识别记录</h2>
-          <span class="text-[12px] text-ink-faint">多模态 + 营养库校准</span>
+          <h2 class="text-[16px] font-bold text-ink">今日三餐记录</h2>
+          <span class="text-[12px] text-ink-faint">营养估算仅供参考</span>
         </div>
 
         <div class="divide-y divide-ink/[0.07]">
@@ -245,33 +274,55 @@ function bindByCode() {
               v-if="m.image"
               :src="m.image"
               :alt="m.mealType"
-              class="h-[58px] w-[74px] shrink-0 rounded-xl object-cover"
+              class="h-[62px] w-[76px] shrink-0 rounded-xl object-cover"
             />
             <div
               v-else
-              class="flex h-[58px] w-[74px] shrink-0 items-center justify-center rounded-xl bg-surface-soft text-[13px] font-bold text-ink-sub"
+              class="flex h-[62px] w-[76px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl bg-canvas"
             >
-              {{ m.mealType }}
+              <Icon name="utensils" :size="26" />
+              <span class="text-[11px] font-semibold text-ink-sub">{{ m.mealType }}</span>
             </div>
+
             <div class="min-w-0 flex-1">
               <div class="truncate text-[14.5px] font-bold text-ink">
                 {{ m.mealType }} · {{ m.dishes.join('、') }}
               </div>
-              <div class="tabular mt-0.5 text-[13px] text-ink-sub">
-                {{ m.kcal }}千卡 · 碳水{{ m.carbs }}g · 盐{{ m.saltG }}g（{{ m.saltLevel }}）
+              <div class="tabular mt-0.5 text-[12.5px] text-ink-sub">
+                约 {{ m.kcal }} 千卡 · 盐约 {{ m.saltG }}g（{{ m.saltLevel }}）
               </div>
-              <div class="mt-0.5 text-[12px] font-medium text-jade">✓ 已通过安全围栏审核</div>
+              <div class="mt-1.5 flex flex-wrap items-center justify-between gap-1.5">
+                <span
+                  class="text-[12.5px] font-semibold"
+                  :class="m.saltLevel === '偏咸' ? 'text-ochre' : 'text-jade'"
+                >
+                  {{ m.headline }}
+                </span>
+                <button
+                  v-if="m.saltLevel === '偏咸'"
+                  type="button"
+                  class="inline-flex min-h-[28px] items-center gap-1 rounded-full bg-ochre-soft px-2.5 text-[12px] font-bold text-ochre"
+                  @click="
+                    sendFamilyVoiceReminder('妈，中午红烧肉偏咸，下午多喝两杯温水，晚饭少放点盐呀。')
+                  "
+                >
+                  <Icon name="mic" :size="12" />
+                  <span>发语音提醒{{ activeElder?.relation }}</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </section>
     </template>
 
-    <!-- TAB 2: 趋势分析 & 安全围栏审计日志 -->
+    <!-- TAB 2: 趋势（零 BLE / 超阈值等工程术语，偏高记录带关怀出口） -->
     <template v-else-if="store.familyTab === 'trends'">
-      <section class="rounded-[20px] border border-ink/[0.06] bg-surface p-4 shadow-[0_1px_4px_rgba(22,35,31,0.03)]">
+      <section
+        class="rounded-[22px] border border-ink/[0.06] bg-surface p-4 shadow-[0_2px_10px_rgba(35,32,28,0.04)]"
+      >
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-[16px] font-bold text-ink">体征与步数趋势</h2>
+          <h2 class="text-[16px] font-bold text-ink">血压与步数趋势</h2>
           <div class="grid w-[136px] grid-cols-2 gap-0.5 rounded-lg bg-surface-soft p-0.5">
             <button
               type="button"
@@ -310,19 +361,14 @@ function bindByCode() {
           </button>
         </div>
 
-        <!-- Interactive SVG Chart -->
         <div class="mt-3">
-          <svg
-            v-if="store.chartMetric === 'steps'"
-            class="w-full"
-            viewBox="0 0 320 166"
-          >
+          <svg v-if="store.chartMetric === 'steps'" class="w-full" viewBox="0 0 320 166">
             <line
               x1="34"
               :y1="16 + 124 * (1 - store.alertRules.stepGoal / 6500)"
               x2="306"
               :y2="16 + 124 * (1 - store.alertRules.stepGoal / 6500)"
-              stroke="#1f5e4d"
+              stroke="#169b84"
               stroke-dasharray="4 3"
               stroke-width="1.3"
             />
@@ -331,28 +377,25 @@ function bindByCode() {
               :y="12 + 124 * (1 - store.alertRules.stepGoal / 6500)"
               text-anchor="end"
               font-size="10"
-              fill="#1f5e4d"
+              fill="#169b84"
             >
               目标 {{ store.alertRules.stepGoal }}
             </text>
-            <template
-              v-for="(val, i) in store.steps.history7d"
-              :key="i"
-            >
+            <template v-for="(val, i) in store.steps.history7d" :key="i">
               <rect
                 :x="38 + i * 38"
                 :y="16 + 124 - (val / 6500) * 124"
                 width="24"
                 :height="(val / 6500) * 124"
                 rx="6"
-                :fill="val >= store.alertRules.stepGoal ? '#1f5e4d' : '#96bfb2'"
+                :fill="val >= store.alertRules.stepGoal ? '#169b84' : '#9ed4c8'"
               />
               <text
                 :x="50 + i * 38"
                 y="158"
                 text-anchor="middle"
                 font-size="10"
-                fill="#4d5e58"
+                fill="#5c564e"
               >
                 {{ ['周三', '周四', '周五', '周六', '周日', '周一', '今天'][i] }}
               </text>
@@ -366,19 +409,25 @@ function bindByCode() {
               :width="chartConfig.plotW"
               :height="Math.max(10, chartConfig.bandY2 - chartConfig.bandY1)"
               rx="4"
-              fill="#ecf4f1"
+              fill="#e6f6f2"
             />
             <text
               :x="chartConfig.W - chartConfig.padR - 4"
               :y="chartConfig.bandY2 - 4"
               text-anchor="end"
               font-size="9.5"
-              fill="#1f5e4d"
+              fill="#169b84"
             >
-              正常参考带
+              正常范围
             </text>
 
-            <text :x="chartConfig.padL - 5" :y="chartConfig.padT + 4" text-anchor="end" font-size="10" fill="#677771">
+            <text
+              :x="chartConfig.padL - 5"
+              :y="chartConfig.padT + 4"
+              text-anchor="end"
+              font-size="10"
+              fill="#7a736a"
+            >
               {{ chartConfig.maxV }}
             </text>
             <text
@@ -386,7 +435,7 @@ function bindByCode() {
               :y="chartConfig.padT + chartConfig.plotH"
               text-anchor="end"
               font-size="10"
-              fill="#677771"
+              fill="#7a736a"
             >
               {{ chartConfig.minV }}
             </text>
@@ -394,7 +443,7 @@ function bindByCode() {
             <polyline
               v-if="chartConfig.dia.length"
               fill="none"
-              stroke="#5c9b88"
+              stroke="#68bca9"
               stroke-width="2"
               stroke-dasharray="4 3"
               :points="chartConfig.dia.map((p) => `${p.x},${p.y}`).join(' ')"
@@ -402,7 +451,7 @@ function bindByCode() {
 
             <polyline
               fill="none"
-              stroke="#1f5e4d"
+              stroke="#169b84"
               stroke-width="2.5"
               stroke-linecap="round"
               stroke-linejoin="round"
@@ -414,11 +463,17 @@ function bindByCode() {
                 :cx="p.x"
                 :cy="p.y"
                 :r="p.isAbn ? 5.5 : 4"
-                :fill="p.source === 'BLE' ? (p.isAbn ? '#c2382b' : '#1f5e4d') : '#ffffff'"
-                :stroke="p.isAbn ? '#c2382b' : '#1f5e4d'"
+                :fill="p.source === 'DEVICE' ? (p.isAbn ? '#d46515' : '#169b84') : '#ffffff'"
+                :stroke="p.isAbn ? '#d46515' : '#169b84'"
                 stroke-width="2.2"
               />
-              <text :x="p.x" :y="chartConfig.H - 6" text-anchor="middle" font-size="10" fill="#4d5e58">
+              <text
+                :x="p.x"
+                :y="chartConfig.H - 6"
+                text-anchor="middle"
+                font-size="10"
+                fill="#5c564e"
+              >
                 {{ p.day }}
               </text>
             </template>
@@ -427,28 +482,30 @@ function bindByCode() {
 
         <div class="mt-2 flex flex-wrap items-center gap-3 text-[12px] text-ink-sub">
           <span class="flex items-center gap-1"
-            ><i class="inline-block h-2 w-2 rounded-full bg-jade" />实心=BLE蓝牙</span
+            ><i class="inline-block h-2 w-2 rounded-full bg-jade" />实心=血压计自动同步</span
           >
           <span class="flex items-center gap-1"
             ><i class="inline-block h-2 w-2 rounded-full border-2 border-jade bg-white" />空心=手动/语音</span
           >
           <span class="flex items-center gap-1"
-            ><i class="inline-block h-2 w-2 rounded-full bg-crimson" />红色=超阈值</span
+            ><i class="inline-block h-2 w-2 rounded-full bg-ochre" />橙点=偏高</span
           >
         </div>
       </section>
 
-      <!-- Measurement Detail Table -->
-      <section class="rounded-[20px] border border-ink/[0.06] bg-surface p-4 shadow-[0_1px_4px_rgba(22,35,31,0.03)]">
+      <!-- Measurement Detail Table with Care Action on High Readings -->
+      <section
+        class="rounded-[22px] border border-ink/[0.06] bg-surface p-4 shadow-[0_2px_10px_rgba(35,32,28,0.04)]"
+      >
         <div class="flex items-center justify-between pb-1">
-          <h2 class="text-[16px] font-bold text-ink">体征测量明细</h2>
+          <h2 class="text-[16px] font-bold text-ink">测量明细</h2>
           <span class="text-[12px] text-ink-faint">共 {{ currentSeries.length }} 条</span>
         </div>
         <div class="divide-y divide-ink/[0.07]">
           <div
-            v-for="row in [...currentSeries].reverse().slice(0, 5)"
+            v-for="row in [...currentSeries].reverse().slice(0, 6)"
             :key="row.day"
-            class="flex items-center justify-between py-2.5 text-[14px] last:pb-0"
+            class="flex items-center justify-between gap-2 py-2.5 text-[14px] last:pb-0"
           >
             <div>
               <div class="tabular font-bold text-ink">
@@ -457,91 +514,85 @@ function bindByCode() {
               <div class="text-[12px] text-ink-sub">
                 {{ row.day }} ·
                 {{
-                  row.source === 'BLE'
-                    ? 'BLE蓝牙同步'
+                  row.source === 'DEVICE'
+                    ? '血压计自动同步'
                     : row.source === 'VOICE'
-                      ? '语音录入'
-                      : '手动录入'
+                      ? '语音记录'
+                      : '手动记录'
                 }}
               </div>
             </div>
-            <span
-              class="text-[13px] font-bold"
-              :class="row.sys >= store.alertRules.sysHigh ? 'text-ochre' : 'text-jade'"
-            >
-              {{ row.sys >= store.alertRules.sysHigh ? '▲ 偏高' : '✓ 正常' }}
-            </span>
-          </div>
-        </div>
-      </section>
 
-      <!-- Guardrail Audit Log (Thesis Evaluation View) -->
-      <section class="rounded-[20px] border border-ink/[0.06] bg-surface p-4 shadow-[0_1px_4px_rgba(22,35,31,0.03)]">
-        <div class="flex items-center justify-between pb-1">
-          <h2 class="flex items-center gap-1.5 text-[16px] font-bold text-ink">
-            <Icon name="shield" :size="17" class="text-jade" />
-            <span>安全围栏审计日志</span>
-          </h2>
-          <span class="text-[12px] font-semibold text-ink-sub">{{ blockedRate }}</span>
-        </div>
-        <div class="divide-y divide-ink/[0.07]">
-          <div
-            v-for="log in store.guardrailLogs.slice(0, 5)"
-            :key="log.id"
-            class="flex flex-col gap-1 py-2.5 last:pb-0"
-          >
-            <div class="flex items-center justify-between text-[13px]">
-              <strong class="text-ink">{{ log.scene }} · {{ log.time }}</strong>
-              <span
-                class="font-bold"
-                :class="log.verdict === '通过' ? 'text-jade' : 'text-crimson'"
+            <div class="flex items-center gap-2">
+              <button
+                v-if="row.sys >= store.alertRules.sysHigh || row.dia >= store.alertRules.diaHigh"
+                type="button"
+                class="rounded-full bg-ochre-soft px-2.5 py-1 text-[12px] font-bold text-ochre"
+                @click="
+                  sendFamilyVoiceReminder('妈，看到前几天血压有点偏高，记得按时吃药，晚上早点休息呀。')
+                "
               >
-                {{ log.verdict }}
+                提醒{{ activeElder?.relation }}
+              </button>
+              <span
+                v-else
+                class="text-[13px] font-bold text-jade"
+              >
+                ✓ 正常
               </span>
             </div>
-            <div class="text-[13px] text-ink-sub">输入：{{ log.input }}</div>
-            <div class="text-[12px] text-ink">规则：{{ log.rule }}</div>
           </div>
         </div>
       </section>
     </template>
 
-    <!-- TAB 3: 代配管理 -->
+    <!-- TAB 3: 提醒与设置（点击整行编辑用药、隐藏删除、补齐高压/低压双阈值、移除底部 AES-256 卡片） -->
     <template v-else>
-      <!-- Medication CRUD -->
-      <section class="rounded-[20px] border border-ink/[0.06] bg-surface p-4 shadow-[0_1px_4px_rgba(22,35,31,0.03)]">
-        <div class="flex items-center justify-between gap-2 pb-2">
-          <h2 class="text-[16px] font-bold text-ink">用药与保健品计划</h2>
+      <!-- Medication List (Tap row to edit; no accidental red delete button!) -->
+      <section
+        class="rounded-[22px] border border-ink/[0.06] bg-surface p-4 shadow-[0_2px_10px_rgba(35,32,28,0.04)]"
+      >
+        <div class="flex items-center justify-between gap-2 pb-1">
+          <h2 class="text-[16px] font-bold text-ink">吃药提醒</h2>
           <button
             type="button"
-            class="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-jade px-3 text-[13px] font-bold text-white"
-            @click="store.activeModal = 'addMed'"
+            class="inline-flex min-h-[34px] items-center gap-1 rounded-full bg-jade px-3.5 text-[13px] font-bold text-white"
+            @click="openAddMed"
           >
-            <Icon name="plus" :size="15" />
-            <span>添加</span>
+            <Icon name="plus" :size="14" />
+            <span>添加用药</span>
           </button>
         </div>
+        <div class="pb-1 text-[12px] text-ink-faint">点击药品行可修改时间、用量或删除</div>
 
         <div class="divide-y divide-ink/[0.07]">
           <div
             v-for="med in store.medications"
             :key="med.id"
-            class="flex items-center justify-between gap-2.5 py-3 last:pb-0"
+            class="flex items-center justify-between gap-3 py-3 last:pb-0"
           >
-            <div class="min-w-0 flex-1">
-              <div class="truncate text-[15px] font-bold text-ink">
-                {{ med.name }}
-                <span class="text-[12px] font-normal text-ink-sub">({{ med.category }})</span>
+            <button
+              type="button"
+              class="min-w-0 flex-1 text-left"
+              @click="openEditMed(med.id)"
+            >
+              <div class="flex items-center gap-1.5">
+                <span class="truncate text-[15px] font-bold text-ink">{{ med.name }}</span>
+                <span class="shrink-0 rounded-md bg-surface-soft px-1.5 py-0.5 text-[11px] font-semibold text-ink-sub">
+                  {{ med.category }}
+                </span>
               </div>
               <div class="mt-0.5 text-[13px] text-ink-sub">
-                {{ med.time }} · {{ med.dose }} · {{ med.note }}
+                {{ med.frequency }} · {{ med.times.join(' / ') }} · {{ med.dose }}
               </div>
-            </div>
+            </button>
+
             <div class="flex shrink-0 items-center gap-2">
               <button
                 type="button"
                 role="switch"
                 :aria-checked="med.enabled"
+                aria-label="开关此用药提醒"
                 class="relative h-7 w-12 rounded-full transition-colors"
                 :class="med.enabled ? 'bg-jade' : 'bg-ink/20'"
                 @click="med.enabled = !med.enabled"
@@ -553,24 +604,27 @@ function bindByCode() {
               </button>
               <button
                 type="button"
-                class="min-h-[34px] rounded-lg bg-crimson-soft px-2.5 text-[13px] font-bold text-crimson"
-                @click="deleteMed(med.id)"
+                aria-label="编辑用药"
+                class="text-ink-faint"
+                @click="openEditMed(med.id)"
               >
-                删
+                <Icon name="chevronRight" :size="18" />
               </button>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Thresholds & Daily Targets -->
-      <section class="rounded-[20px] border border-ink/[0.06] bg-surface p-4 shadow-[0_1px_4px_rgba(22,35,31,0.03)]">
-        <h2 class="pb-1 text-[16px] font-bold text-ink">预警阈值与日常目标</h2>
+      <!-- Dual BP Thresholds + Daily Step Goal (Natural Family Labels) -->
+      <section
+        class="rounded-[22px] border border-ink/[0.06] bg-surface p-4 shadow-[0_2px_10px_rgba(35,32,28,0.04)]"
+      >
+        <h2 class="pb-1 text-[16px] font-bold text-ink">健康提醒标准</h2>
         <div class="divide-y divide-ink/[0.07]">
           <div class="flex items-center justify-between py-2.5">
             <div>
-              <div class="text-[14.5px] font-bold text-ink">收缩压偏高预警线</div>
-              <div class="text-[12px] text-ink-sub">超线自动提醒并标记</div>
+              <div class="text-[14.5px] font-bold text-ink">高压偏高提醒线</div>
+              <div class="text-[12px] text-ink-sub">高于此值自动提醒您</div>
             </div>
             <div class="flex items-center gap-2">
               <button
@@ -593,8 +647,32 @@ function bindByCode() {
 
           <div class="flex items-center justify-between py-2.5">
             <div>
-              <div class="text-[14.5px] font-bold text-ink">老人每日步数目标</div>
-              <div class="text-[12px] text-ink-sub">建议 4000~6000 步</div>
+              <div class="text-[14.5px] font-bold text-ink">低压偏高提醒线</div>
+              <div class="text-[12px] text-ink-sub">舒张压偏高同样自动提醒</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                class="h-9 w-9 rounded-lg bg-surface-soft font-bold"
+                @click="store.alertRules.diaHigh = Math.max(80, store.alertRules.diaHigh - 5)"
+              >
+                −
+              </button>
+              <span class="tabular w-11 text-center font-bold">{{ store.alertRules.diaHigh }}</span>
+              <button
+                type="button"
+                class="h-9 w-9 rounded-lg bg-surface-soft font-bold"
+                @click="store.alertRules.diaHigh = Math.min(110, store.alertRules.diaHigh + 5)"
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between py-2.5">
+            <div>
+              <div class="text-[14.5px] font-bold text-ink">每日步数目标</div>
+              <div class="text-[12px] text-ink-sub">建议 4000~6000 步，量力而行</div>
             </div>
             <div class="flex items-center gap-2">
               <button
@@ -618,10 +696,12 @@ function bindByCode() {
       </section>
 
       <!-- Emergency Contacts & Binding -->
-      <section class="rounded-[20px] border border-ink/[0.06] bg-surface p-4 shadow-[0_1px_4px_rgba(22,35,31,0.03)]">
+      <section
+        class="rounded-[22px] border border-ink/[0.06] bg-surface p-4 shadow-[0_2px_10px_rgba(35,32,28,0.04)]"
+      >
         <div class="flex items-center justify-between pb-1">
           <h2 class="text-[16px] font-bold text-ink">紧急联系人与亲情绑定</h2>
-          <span class="tabular text-[13px] font-bold text-jade">码：{{ activeElder?.code }}</span>
+          <span class="tabular text-[13px] font-bold text-jade">亲情码 {{ activeElder?.code }}</span>
         </div>
 
         <div class="divide-y divide-ink/[0.07]">
@@ -636,11 +716,11 @@ function bindByCode() {
             </div>
             <button
               type="button"
-              class="min-h-[34px] rounded-lg px-2.5 text-[12.5px] font-bold"
+              class="min-h-[34px] rounded-full px-3 text-[12.5px] font-bold"
               :class="c.primary ? 'bg-crimson-soft text-crimson' : 'bg-surface-soft text-ink-sub'"
               @click="setPrimaryContact(c.id)"
             >
-              {{ c.primary ? '首选 SOS' : '设为首选' }}
+              {{ c.primary ? '首选联系人' : '设为首选' }}
             </button>
           </div>
         </div>
@@ -650,27 +730,16 @@ function bindByCode() {
             v-model="bindCodeInput"
             type="text"
             maxlength="7"
-            placeholder="输入 6 位亲情邀请码绑定新长辈"
-            class="min-h-[40px] min-w-0 flex-1 rounded-xl border border-ink/12 bg-canvas px-3 text-[13.5px]"
+            placeholder="输入 6 位亲情码绑定其他长辈"
+            class="min-h-[42px] min-w-0 flex-1 rounded-xl border border-ink/12 bg-canvas px-3 text-[13.5px]"
           />
           <button
             type="submit"
-            class="min-h-[40px] shrink-0 rounded-xl bg-jade-soft px-3.5 text-[13.5px] font-bold text-jade"
+            class="min-h-[42px] shrink-0 rounded-xl bg-jade-soft px-3.5 text-[13.5px] font-bold text-jade"
           >
             绑定
           </button>
         </form>
-      </section>
-
-      <!-- AES-256-GCM Security Banner -->
-      <section class="rounded-[20px] border border-jade/18 bg-jade-soft p-4">
-        <div class="flex items-center gap-2 text-[14.5px] font-bold text-jade">
-          <Icon name="shield" :size="18" />
-          <span>健康数据加密与权限隔离保护中</span>
-        </div>
-        <p class="mt-1.5 text-[13px] leading-relaxed text-ink-sub">
-          敏感体征、用药清单、手机号与定位采用 AES-256-GCM 应用层落盘加密，接口强制校验亲情绑定关系防越权查询。
-        </p>
       </section>
     </template>
   </div>

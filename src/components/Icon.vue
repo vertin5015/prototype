@@ -1,24 +1,24 @@
 <script setup lang="ts">
+/* Rounded Duotone / Filled Humanistic Icons — High legibility for presbyopia */
 defineProps<{
   name:
     | 'checkList'
     | 'chart'
-    | 'sparkle'
+    | 'xiaoan'
     | 'phone'
     | 'speaker'
+    | 'play'
     | 'pause'
     | 'pill'
     | 'droplet'
     | 'camera'
     | 'mic'
+    | 'keyboard'
     | 'moon'
     | 'walk'
     | 'heart'
-    | 'bluetooth'
     | 'settings'
     | 'bell'
-    | 'expand'
-    | 'shrink'
     | 'close'
     | 'shield'
     | 'home'
@@ -28,143 +28,230 @@ defineProps<{
     | 'alert'
     | 'book'
     | 'send'
+    | 'utensils'
+    | 'chevronRight'
   size?: number
 }>()
 </script>
 
 <template>
   <svg
-    :width="size ?? 20"
-    :height="size ?? 20"
+    :width="size ?? 22"
+    :height="size ?? 22"
     viewBox="0 0 24 24"
     fill="none"
-    stroke="currentColor"
-    stroke-width="2"
-    stroke-linecap="round"
-    stroke-linejoin="round"
     class="shrink-0"
     aria-hidden="true"
   >
+    <!-- Duotone Clipboard / Today's Tasks -->
     <template v-if="name === 'checkList'">
-      <path d="M9 11l3 3L22 4" />
-      <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-    </template>
-    <template v-else-if="name === 'chart'">
-      <path d="M3 3v18h18" />
-      <path d="M7 14l4-4 4 3 5-6" />
-    </template>
-    <template v-else-if="name === 'sparkle'">
-      <path d="M12 3l2.1 6L20 11.2l-5.9 2.2L12 20l-2.1-6.6L4 11.2 9.9 9 12 3z" />
-    </template>
-    <template v-else-if="name === 'phone'">
+      <rect x="4" y="3.5" width="16" height="17.5" rx="4" fill="currentColor" fill-opacity="0.18" />
+      <rect x="8.5" y="2" width="7" height="3.2" rx="1.6" fill="currentColor" />
       <path
-        d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.35 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.35 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"
+        d="M8.2 12.2l2.4 2.4 5.2-5.2"
+        stroke="currentColor"
+        stroke-width="2.4"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+      <line x1="8.2" y1="17.2" x2="15.8" y2="17.2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity="0.6" />
+    </template>
+
+    <!-- Duotone Body Record / Chart -->
+    <template v-else-if="name === 'chart'">
+      <rect x="3" y="4" width="18" height="16" rx="4" fill="currentColor" fill-opacity="0.16" />
+      <rect x="6.5" y="12.5" width="3" height="5" rx="1.5" fill="currentColor" opacity="0.7" />
+      <rect x="10.8" y="9.5" width="3" height="8" rx="1.5" fill="currentColor" />
+      <rect x="15.1" y="7" width="3" height="10.5" rx="1.5" fill="currentColor" opacity="0.85" />
+    </template>
+
+    <!-- Friendly Anthropomorphic Xiao'an Avatar (Smiling Health Companion with Glasses — NO 4-point AI star!) -->
+    <template v-else-if="name === 'xiaoan'">
+      <circle cx="12" cy="12" r="10.5" fill="#FFF7EB" />
+      <!-- Soft hair cap -->
+      <path d="M5 10.5C5.5 6.4 8.5 4.2 12 4.2C15.5 4.2 18.5 6.4 19 10.5C17.2 8.7 14.8 7.8 12 7.8C9.2 7.8 6.8 8.7 5 10.5Z" fill="#2A4D46" />
+      <!-- Friendly round glasses -->
+      <circle cx="9.2" cy="12" r="2.1" fill="#FFFFFF" stroke="#169B84" stroke-width="1.35" />
+      <circle cx="14.8" cy="12" r="2.1" fill="#FFFFFF" stroke="#169B84" stroke-width="1.35" />
+      <line x1="11.3" y1="12" x2="12.7" y2="12" stroke="#169B84" stroke-width="1.35" />
+      <circle cx="9.2" cy="12" r="0.8" fill="#23201C" />
+      <circle cx="14.8" cy="12" r="0.8" fill="#23201C" />
+      <!-- Warm rosy cheeks -->
+      <circle cx="6.8" cy="14.2" r="1.1" fill="#F4A58A" opacity="0.75" />
+      <circle cx="17.2" cy="14.2" r="1.1" fill="#F4A58A" opacity="0.75" />
+      <!-- Gentle smile -->
+      <path d="M9.6 15.8C10.4 16.9 13.6 16.9 14.4 15.8" stroke="#2A4D46" stroke-width="1.5" stroke-linecap="round" />
+    </template>
+
+    <!-- Solid Rounded Pill (Duotone Warm Coral + Turquoise) -->
+    <template v-else-if="name === 'pill'">
+      <g transform="rotate(-45 12 12)">
+        <path d="M5 12A7 7 0 0 1 19 12Z" fill="#169B84" />
+        <path d="M5 12A7 7 0 0 0 19 12Z" fill="#F29E4C" />
+        <rect x="4.5" y="10.8" width="15" height="2.4" fill="#FFFFFF" opacity="0.55" />
+      </g>
+    </template>
+
+    <!-- Duotone Water Droplet -->
+    <template v-else-if="name === 'droplet'">
+      <path
+        d="M12 2.8C12 2.8 5.2 9.9 5.2 14.6A6.8 6.8 0 0 0 18.8 14.6C18.8 9.9 12 2.8 12 2.8Z"
+        fill="#2794B8"
+        fill-opacity="0.22"
+      />
+      <path
+        d="M12 4.2C12 4.2 6.5 10.3 6.5 14.4A5.5 5.5 0 0 0 17.5 14.4C17.5 10.3 12 4.2 12 4.2Z"
+        fill="#2794B8"
+      />
+      <path d="M9.6 15.2A2.6 2.6 0 0 0 11.4 17.4" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" opacity="0.85" />
+    </template>
+
+    <!-- Duotone Camera -->
+    <template v-else-if="name === 'camera'">
+      <rect x="2.8" y="6.2" width="18.4" height="13.2" rx="4" fill="currentColor" fill-opacity="0.22" />
+      <path d="M8.5 6.2L9.8 4.2C10.2 3.6 10.8 3.3 11.5 3.3H12.5C13.2 3.3 13.8 3.6 14.2 4.2L15.5 6.2H8.5Z" fill="currentColor" />
+      <circle cx="12" cy="12.8" r="3.8" fill="currentColor" />
+      <circle cx="12" cy="12.8" r="1.7" fill="#FFFFFF" />
+    </template>
+
+    <!-- Duotone Utensils (Warm Meal Placeholder) -->
+    <template v-else-if="name === 'utensils'">
+      <circle cx="12" cy="12" r="9.5" fill="#F29E4C" fill-opacity="0.18" />
+      <path d="M8.5 6.5V11.2M7 6.5V10C7 11 7.7 11.7 8.5 11.7C9.3 11.7 10 11 10 10V6.5M8.5 11.7V17.5" stroke="#D46515" stroke-width="1.9" stroke-linecap="round" />
+      <path d="M15.2 6.5C13.8 6.5 13 8.2 13 10.2C13 11.6 13.7 12.6 14.8 12.8V17.5H16V6.5H15.2Z" fill="#D46515" />
+    </template>
+
+    <!-- Duotone Sleep Moon -->
+    <template v-else-if="name === 'moon'">
+      <circle cx="12" cy="12" r="9.5" fill="#6878D6" fill-opacity="0.16" />
+      <path d="M16.8 14.5A6.2 6.2 0 0 1 9.5 7.2A6.2 6.2 0 1 0 16.8 14.5Z" fill="#5A6BC8" />
+      <circle cx="16.2" cy="7.5" r="1.2" fill="#F2B84B" />
+    </template>
+
+    <!-- Duotone Walk / Activity -->
+    <template v-else-if="name === 'walk'">
+      <circle cx="12" cy="12" r="9.5" fill="#169B84" fill-opacity="0.16" />
+      <circle cx="13.2" cy="6.6" r="1.9" fill="#169B84" />
+      <path
+        d="M9.6 17.8L11.4 13.3L9.6 11.4L11.8 9.2L14.8 10.7L16.3 12.8M13.2 13.5L15.4 17.8"
+        stroke="#169B84"
+        stroke-width="2.1"
+        stroke-linecap="round"
+        stroke-linejoin="round"
       />
     </template>
-    <template v-else-if="name === 'speaker'">
-      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-    </template>
-    <template v-else-if="name === 'pause'">
-      <rect x="6" y="4" width="4" height="16" />
-      <rect x="14" y="4" width="4" height="16" />
-    </template>
-    <template v-else-if="name === 'pill'">
-      <path d="M10.5 20.5 19 12a4.95 4.95 0 1 0-7-7L3.5 13.5a4.95 4.95 0 1 0 7 7Z" />
-      <line x1="8.5" y1="8.5" x2="15.5" y2="15.5" />
-    </template>
-    <template v-else-if="name === 'droplet'">
-      <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
-    </template>
-    <template v-else-if="name === 'camera'">
-      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-      <circle cx="12" cy="13" r="4" />
-    </template>
-    <template v-else-if="name === 'mic'">
-      <rect x="9" y="2" width="6" height="12" rx="3" />
-      <path d="M5 10v1a7 7 0 0 0 14 0v-1" />
-      <line x1="12" y1="19" x2="12" y2="22" />
-    </template>
-    <template v-else-if="name === 'moon'">
-      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-    </template>
-    <template v-else-if="name === 'walk'">
-      <circle cx="13" cy="4" r="2" />
-      <path d="M10 21l2-6-3-2 2-4 4 2 2 3" />
-      <path d="M14 14l3 7" />
-    </template>
+
+    <!-- Duotone Heart (BP & Heart Rate) -->
     <template v-else-if="name === 'heart'">
       <path
-        d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
+        d="M12 20.5C12 20.5 3.8 15.2 3.8 9.3C3.8 6.3 6.1 4.2 8.8 4.2C10.5 4.2 11.5 5.1 12 6C12.5 5.1 13.5 4.2 15.2 4.2C17.9 4.2 20.2 6.3 20.2 9.3C20.2 15.2 12 20.5 12 20.5Z"
+        fill="#E05A4F"
       />
+      <path d="M7.5 11.6H9.8L11 9.2L12.8 13.8L14 11.6H16.5" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
     </template>
-    <template v-else-if="name === 'bluetooth'">
-      <polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5" />
+
+    <!-- Duotone Health Book / Audio News -->
+    <template v-else-if="name === 'book'">
+      <rect x="3.5" y="4.5" width="17" height="15" rx="3.5" fill="#169B84" fill-opacity="0.18" />
+      <path d="M12 5.5V19" stroke="#169B84" stroke-width="1.8" />
+      <line x1="6.5" y1="9.2" x2="9.8" y2="9.2" stroke="#169B84" stroke-width="1.9" stroke-linecap="round" />
+      <line x1="6.5" y1="12.8" x2="9.8" y2="12.8" stroke="#169B84" stroke-width="1.9" stroke-linecap="round" />
+      <line x1="14.2" y1="9.2" x2="17.5" y2="9.2" stroke="#169B84" stroke-width="1.9" stroke-linecap="round" />
+      <line x1="14.2" y1="12.8" x2="17.5" y2="12.8" stroke="#169B84" stroke-width="1.9" stroke-linecap="round" />
     </template>
-    <template v-else-if="name === 'settings'">
-      <circle cx="12" cy="12" r="3" />
+
+    <!-- Solid Play Triangle -->
+    <template v-else-if="name === 'play'">
+      <path d="M7.5 5.2C7.5 4.3 8.5 3.8 9.2 4.3L18.4 10.6C19 11 19 12 18.4 12.4L9.2 18.7C8.5 19.2 7.5 18.7 7.5 17.8V5.2Z" fill="currentColor" />
+    </template>
+
+    <!-- Solid Pause -->
+    <template v-else-if="name === 'pause'">
+      <rect x="6" y="4.5" width="4.4" height="15" rx="1.8" fill="currentColor" />
+      <rect x="13.6" y="4.5" width="4.4" height="15" rx="1.8" fill="currentColor" />
+    </template>
+
+    <!-- Duotone Speaker -->
+    <template v-else-if="name === 'speaker'">
+      <path d="M11.2 5.2L6.6 9H3.5C2.7 9 2 9.7 2 10.5V13.5C2 14.3 2.7 15 3.5 15H6.6L11.2 18.8C11.9 19.3 12.8 18.8 12.8 18V6C12.8 5.2 11.9 4.7 11.2 5.2Z" fill="currentColor" />
+      <path d="M15.8 8.8A4.6 4.6 0 0 1 15.8 15.2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+      <path d="M18.6 6.2A8.2 8.2 0 0 1 18.6 17.8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity="0.55" />
+    </template>
+
+    <!-- Solid Mic -->
+    <template v-else-if="name === 'mic'">
+      <rect x="8.5" y="2.5" width="7" height="11.5" rx="3.5" fill="currentColor" />
+      <path d="M5.2 10.8V11.6A6.8 6.8 0 0 0 18.8 11.6V10.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+      <line x1="12" y1="18.5" x2="12" y2="21.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+    </template>
+
+    <!-- Keyboard -->
+    <template v-else-if="name === 'keyboard'">
+      <rect x="2.5" y="5.5" width="19" height="13" rx="3.5" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" />
+      <circle cx="7" cy="10" r="1.1" fill="currentColor" />
+      <circle cx="10.5" cy="10" r="1.1" fill="currentColor" />
+      <circle cx="14" cy="10" r="1.1" fill="currentColor" />
+      <circle cx="17.5" cy="10" r="1.1" fill="currentColor" />
+      <rect x="7.5" y="14" width="9" height="2" rx="1" fill="currentColor" />
+    </template>
+
+    <!-- Solid Phone -->
+    <template v-else-if="name === 'phone'">
       <path
-        d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+        d="M20.6 16.5V19.2C20.6 20.3 19.6 21.1 18.5 21C10.8 20.2 4.3 13.8 3.5 6C3.4 4.9 4.2 4 5.3 4H8C9 4 9.8 4.7 10 5.6L10.6 8.3C10.8 9.1 10.4 9.9 9.7 10.3L8.2 11.2C9.5 13.6 11.4 15.5 13.8 16.8L14.7 15.3C15.1 14.6 15.9 14.2 16.7 14.4L19.4 15C20.1 15.2 20.6 15.8 20.6 16.5Z"
+        fill="currentColor"
       />
     </template>
-    <template v-else-if="name === 'bell'">
-      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-    </template>
-    <template v-else-if="name === 'expand'">
-      <polyline points="15 3 21 3 21 9" />
-      <polyline points="9 21 3 21 3 15" />
-      <line x1="21" y1="3" x2="14" y2="10" />
-      <line x1="3" y1="21" x2="10" y2="14" />
-    </template>
-    <template v-else-if="name === 'shrink'">
-      <polyline points="4 14 10 14 10 20" />
-      <polyline points="20 10 14 10 14 4" />
-      <line x1="14" y1="10" x2="21" y2="3" />
-      <line x1="3" y1="21" x2="10" y2="14" />
-    </template>
-    <template v-else-if="name === 'close'">
-      <line x1="18" y1="6" x2="6" y2="18" />
-      <line x1="6" y1="6" x2="18" y2="18" />
-    </template>
+
+    <!-- Duotone Shield -->
     <template v-else-if="name === 'shield'">
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+      <path d="M12 2.5L4.5 5.6V11.4C4.5 16.3 7.7 20.6 12 22C16.3 20.6 19.5 16.3 19.5 11.4V5.6L12 2.5Z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+      <path d="M9 12.2L11 14.2L15.2 10" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
     </template>
+
+    <!-- Duotone Home -->
     <template v-else-if="name === 'home'">
-      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-      <polyline points="9 22 9 12 15 12 15 22" />
+      <path d="M3.5 10.5L12 3.5L20.5 10.5V19.2C20.5 20.1 19.8 20.8 18.9 20.8H5.1C4.2 20.8 3.5 20.1 3.5 19.2V10.5Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
+      <rect x="9.5" y="13.5" width="5" height="7" rx="1.2" fill="currentColor" />
     </template>
-    <template v-else-if="name === 'sliders'">
-      <line x1="4" y1="21" x2="4" y2="14" />
-      <line x1="4" y1="10" x2="4" y2="3" />
-      <line x1="12" y1="21" x2="12" y2="12" />
-      <line x1="12" y1="8" x2="12" y2="3" />
-      <line x1="20" y1="21" x2="20" y2="16" />
-      <line x1="20" y1="12" x2="20" y2="3" />
-      <line x1="1" y1="14" x2="7" y2="14" />
-      <line x1="9" y1="8" x2="15" y2="8" />
-      <line x1="17" y1="16" x2="23" y2="16" />
+
+    <!-- Duotone Sliders / Settings -->
+    <template v-else-if="name === 'sliders' || name === 'settings'">
+      <circle cx="12" cy="12" r="8.5" fill="currentColor" fill-opacity="0.16" />
+      <circle cx="12" cy="12" r="3.2" fill="currentColor" />
+      <path d="M12 2.8V5.2M12 18.8V21.2M2.8 12H5.2M18.8 12H21.2M5.5 5.5L7.2 7.2M16.8 16.8L18.5 18.5M18.5 5.5L16.8 7.2M7.2 16.8L5.5 18.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+    </template>
+
+    <!-- Duotone Bell -->
+    <template v-else-if="name === 'bell'">
+      <path d="M18 9A6 6 0 0 0 6 9C6 15.2 3.5 17 3.5 17H20.5C20.5 17 18 15.2 18 9Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
+      <path d="M10.2 19.8A2 2 0 0 0 13.8 19.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+    </template>
+
+    <!-- Alert Triangle -->
+    <template v-else-if="name === 'alert'">
+      <path d="M10.6 4.2L2.6 18C2 19 2.7 20.2 3.9 20.2H20.1C21.3 20.2 22 19 21.4 18L13.4 4.2C12.8 3.2 11.2 3.2 10.6 4.2Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
+      <line x1="12" y1="9.5" x2="12" y2="13.5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" />
+      <circle cx="12" cy="16.8" r="1.2" fill="currentColor" />
+    </template>
+
+    <!-- Utility Icons -->
+    <template v-else-if="name === 'close'">
+      <line x1="17.5" y1="6.5" x2="6.5" y2="17.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+      <line x1="6.5" y1="6.5" x2="17.5" y2="17.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
     </template>
     <template v-else-if="name === 'plus'">
-      <line x1="12" y1="5" x2="12" y2="19" />
-      <line x1="5" y1="12" x2="19" y2="12" />
+      <line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+      <line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
     </template>
     <template v-else-if="name === 'check'">
-      <polyline points="20 6 9 17 4 12" />
-    </template>
-    <template v-else-if="name === 'alert'">
-      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-      <line x1="12" y1="9" x2="12" y2="13" />
-      <line x1="12" y1="17" x2="12.01" y2="17" />
-    </template>
-    <template v-else-if="name === 'book'">
-      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+      <polyline points="19.5 6.5 9.5 16.8 4.5 12" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
     </template>
     <template v-else-if="name === 'send'">
-      <line x1="22" y1="2" x2="11" y2="13" />
-      <polygon points="22 2 15 22 11 13 2 9 22 2" />
+      <path d="M21 3L10 14M21 3L14.5 21L10 14L3 9.5L21 3Z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+    </template>
+    <template v-else-if="name === 'chevronRight'">
+      <polyline points="9 6 15 12 9 18" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
     </template>
   </svg>
 </template>

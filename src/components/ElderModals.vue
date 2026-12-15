@@ -3,8 +3,9 @@ import { computed, ref, watch } from 'vue'
 import Icon from './Icon.vue'
 import {
   store,
-  DEMO_MEAL_PRESETS,
+  COMMON_HOME_MEALS,
   FOOD_NUTRITION_REF,
+  sleepDurationText,
   recordVital,
   analyzeMeal,
   toggleDishOnMeal,
@@ -15,9 +16,8 @@ import {
   askAIWithGuardrail,
 } from '../stores/healthStore'
 
-/* Local Modal Form States */
-const vitalMode = ref<'ble' | 'manual' | 'voice'>('ble')
-const bleStep = ref<'idle' | 'scanning' | 'done'>('idle')
+const vitalMode = ref<'device' | 'manual' | 'voice'>('device')
+const deviceStep = ref<'idle' | 'scanning' | 'done'>('idle')
 const vSys = ref(134)
 const vDia = ref(84)
 const vHr = ref(74)
@@ -30,8 +30,8 @@ watch(
   () => store.activeModal,
   (m) => {
     if (m === 'vitals') {
-      vitalMode.value = 'ble'
-      bleStep.value = 'idle'
+      vitalMode.value = 'device'
+      deviceStep.value = 'idle'
       vSys.value = store.vitals.latest.sys
       vDia.value = store.vitals.latest.dia
       vHr.value = store.vitals.latest.hr
@@ -46,14 +46,14 @@ function closeModal() {
   store.activeModal = null
 }
 
-function runBleSim(isCritical: boolean) {
-  bleStep.value = 'scanning'
-  window.setTimeout(() => {
+function runDeviceRead() {
+  deviceStep.value = 'scanning'
+  globalThis.setTimeout(() => {
     if (store.activeModal !== 'vitals') return
-    bleStep.value = 'done'
-    vSys.value = isCritical ? 186 : 130
-    vDia.value = isCritical ? 112 : 82
-    vHr.value = isCritical ? 118 : 73
+    deviceStep.value = 'done'
+    vSys.value = 130
+    vDia.value = 82
+    vHr.value = 73
   }, 600)
 }
 
@@ -81,13 +81,7 @@ function handlePhotoUpload(e: Event) {
   const file = input.files?.[0]
   if (!file) return
   const url = URL.createObjectURL(file)
-  const kb = Math.max(85, Math.min(240, Math.round(file.size / 1024 / 4)))
-  analyzeMeal(
-    store.modalMealSlot,
-    ['番茄炒蛋', '白灼青菜', '米饭'],
-    url,
-    `端侧已压缩 1024px · ${kb}KB`,
-  )
+  analyzeMeal(store.modalMealSlot, ['番茄炒蛋', '白灼青菜', '米饭'], url)
 }
 
 function quickAddElderMed() {
@@ -96,16 +90,17 @@ function quickAddElderMed() {
   store.medications.unshift({
     id: 'm-' + Date.now(),
     name,
-    category: '非处方保健品',
+    category: '保健品',
     dose: '1粒',
     note: '饭后温水服',
-    time: '09:00',
+    frequency: '每天一次',
+    times: ['09:00'],
     status: 'PENDING',
     enabled: true,
     takenAt: null,
   })
   quickMedName.value = ''
-  showToast(`已添加：${name}`)
+  showToast(`已添好：${name}`)
 }
 
 const currentArticle = computed(() =>
@@ -124,95 +119,125 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
 </script>
 
 <template>
-  <!-- Global SOS Fullscreen Countdown / Calling Overlay -->
+  <!-- Global SOS Overlay (3s anti-mistouch + Pulsing Ripple Calling + Hands-Free + Anti-Misclick Hangup) -->
   <Transition name="fade">
     <div
       v-if="store.sosOpen"
-      class="absolute inset-0 z-50 flex flex-col items-center justify-between bg-[#8F241B] px-6 pb-9 pt-16 text-center text-white"
+      class="absolute inset-0 z-50 flex flex-col items-center justify-between bg-[#A8271E] px-6 pb-8 pt-14 text-center text-white"
       role="alertdialog"
       aria-label="紧急求助"
     >
       <div>
-        <div class="text-[18px] font-semibold text-white/85">紧急求助已启动</div>
+        <div class="text-[17px] font-semibold text-white/85">紧急求助</div>
         <h2 class="mt-2 text-[26px] font-bold">
           {{
             store.sosCalling
               ? `正在呼叫 ${primaryContact?.relation}（${primaryContact?.name}）`
-              : '即将自动呼叫紧急联系人'
+              : '即将自动呼叫家人'
           }}
         </h2>
       </div>
 
-      <div>
+      <div class="flex flex-col items-center">
         <template v-if="store.sosCalling">
-          <div
-            class="mx-auto flex h-36 w-36 items-center justify-center rounded-full border-4 border-white/80 bg-white/15"
-          >
-            <Icon name="phone" :size="52" />
+          <!-- Pulsing water ripple around phone icon -->
+          <div class="relative flex h-44 w-44 items-center justify-center">
+            <span class="sos-ripple absolute h-32 w-32 rounded-full border-2 border-white/60" />
+            <span class="sos-ripple-delay absolute h-32 w-32 rounded-full border-2 border-white/45" />
+            <div
+              class="relative z-10 flex h-32 w-32 items-center justify-center rounded-full border-4 border-white/85 bg-white/18"
+            >
+              <Icon name="phone" :size="48" />
+            </div>
           </div>
-          <div class="tabular mt-5 text-[22px] font-bold">{{ primaryContact?.phone }}</div>
-          <div class="mt-2 text-[15px] text-white/90">
-            ✓ 已向 {{ store.contacts.length }} 位家属发送当前位置与最近血压记录
+
+          <div class="tabular mt-2 text-[22px] font-bold">{{ primaryContact?.phone }}</div>
+          <div class="mt-2 rounded-full bg-white/18 px-4 py-1.5 text-[16px] font-bold">
+            已自动开启免提，直接说话就行
+          </div>
+          <div class="mt-2.5 text-[14.5px] text-white/85">
+            ✓ 已把位置和最近血压发给 {{ store.contacts.length }} 位家人
           </div>
         </template>
+
         <template v-else>
           <div
-            class="tabular mx-auto flex h-36 w-36 items-center justify-center rounded-full border-4 border-white/80 bg-white/15 text-[62px] font-bold"
+            class="tabular flex h-36 w-36 items-center justify-center rounded-full border-4 border-white/85 bg-white/15 text-[62px] font-bold"
           >
             {{ store.sosCountdown }}
           </div>
-          <div class="mt-4 text-[17px] text-white/90">如不小心误点，请立即点下方“取消求助”</div>
+          <div class="mt-4 text-[17px] text-white/90">如果不小心点错了，请点下面“取消”</div>
         </template>
       </div>
 
-      <div class="flex w-full flex-col gap-3">
-        <button
-          v-if="store.sosCalling"
-          type="button"
-          class="e-body min-h-[54px] w-full rounded-2xl bg-white font-bold text-[#8F241B]"
-          @click="showToast('已调起系统拨号：120 急救中心')"
-        >
-          一键拨打 120 急救
-        </button>
-        <button
-          v-else
-          type="button"
-          class="e-body min-h-[54px] w-full rounded-2xl bg-white font-bold text-[#8F241B]"
-          @click="triggerSOSNow"
-        >
-          立即呼叫 {{ primaryContact?.relation }}
-        </button>
-        <button
-          type="button"
-          class="e-body min-h-[52px] w-full rounded-2xl bg-white/18 font-bold text-white"
-          @click="cancelSOS"
-        >
-          {{ store.sosCalling ? '挂断并返回' : '取消求助' }}
-        </button>
+      <!-- Wide separation between primary 120 CTA and subdued hangup button -->
+      <div class="flex w-full flex-col items-center">
+        <template v-if="store.sosCalling">
+          <button
+            type="button"
+            class="e-body min-h-[56px] w-full rounded-2xl bg-white font-bold text-[#A8271E] shadow-lg"
+            @click="showToast('已拨打 120 急救电话')"
+          >
+            一键拨打 120 急救
+          </button>
+          <button
+            type="button"
+            class="mt-7 min-h-[42px] rounded-full border border-white/30 px-6 text-[15px] font-medium text-white/85 active:bg-white/15"
+            @click="cancelSOS"
+          >
+            挂断电话
+          </button>
+        </template>
+
+        <template v-else>
+          <button
+            type="button"
+            class="e-body min-h-[54px] w-full rounded-2xl bg-white font-bold text-[#A8271E]"
+            @click="triggerSOSNow"
+          >
+            立即呼叫 {{ primaryContact?.relation }}
+          </button>
+          <button
+            type="button"
+            class="e-body mt-3.5 min-h-[52px] w-full rounded-2xl bg-white/18 font-bold text-white"
+            @click="cancelSOS"
+          >
+            取消求助
+          </button>
+        </template>
       </div>
     </div>
   </Transition>
 
-  <!-- Standard Clean Bottom Modal Sheets (Direct Vue Events — 100% Reliable Close & Actions) -->
+  <!-- Standard Clean Bottom Modals -->
   <Transition name="fade">
     <div
       v-if="
         store.activeModal &&
-        ['vitals', 'meal', 'dishFix', 'sleep', 'exercise', 'medsAll', 'article', 'more', 'manualSteps'].includes(
-          store.activeModal,
-        )
+        [
+          'vitals',
+          'meal',
+          'dishFix',
+          'sleep',
+          'exercise',
+          'medsAll',
+          'article',
+          'more',
+          'cupSize',
+          'manualSteps',
+        ].includes(store.activeModal)
       "
-      class="absolute inset-0 z-50 flex flex-col justify-end bg-ink/42 backdrop-blur-[2px]"
+      class="absolute inset-0 z-50 flex flex-col justify-end bg-ink/38 backdrop-blur-[2px]"
       @click.self="closeModal"
     >
       <Transition name="sheet" appear>
         <div
-          class="no-scrollbar flex max-h-[86%] w-full flex-col gap-4 overflow-y-auto rounded-t-[26px] bg-surface px-5 pb-7 pt-5 shadow-2xl"
+          class="no-scrollbar flex max-h-[86%] w-full flex-col gap-4 overflow-y-auto rounded-t-[28px] bg-surface px-5 pb-7 pt-5 shadow-2xl"
         >
-          <!-- 1. Vitals Modal (BLE / Manual / Voice) -->
+          <!-- 1. 去量血压 (无 BLE/GATT 缩写) -->
           <template v-if="store.activeModal === 'vitals'">
             <div class="flex items-center justify-between">
-              <h3 class="text-[20px] font-bold text-ink">测体征 / 记体征</h3>
+              <h3 class="text-[20px] font-bold text-ink">去量血压</h3>
               <button
                 type="button"
                 aria-label="关闭"
@@ -226,77 +251,64 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
             <div class="grid grid-cols-3 gap-1 rounded-xl bg-surface-soft p-1">
               <button
                 v-for="tab in [
-                  { id: 'ble' as const, label: '蓝牙设备' },
-                  { id: 'manual' as const, label: '手动录入' },
-                  { id: 'voice' as const, label: '语音报数' },
+                  { id: 'device' as const, label: '连血压计' },
+                  { id: 'manual' as const, label: '手动记' },
+                  { id: 'voice' as const, label: '说出来' },
                 ]"
                 :key="tab.id"
                 type="button"
                 class="min-h-[42px] rounded-lg text-[15px] font-semibold transition-colors"
-                :class="
-                  vitalMode === tab.id ? 'bg-white text-ink shadow-xs' : 'text-ink-sub'
-                "
+                :class="vitalMode === tab.id ? 'bg-white text-ink shadow-xs' : 'text-ink-sub'"
                 @click="vitalMode = tab.id"
               >
                 {{ tab.label }}
               </button>
             </div>
 
-            <!-- BLE Tab -->
-            <template v-if="vitalMode === 'ble'">
-              <div class="flex flex-col gap-3 rounded-2xl bg-canvas p-4">
+            <template v-if="vitalMode === 'device'">
+              <div class="flex flex-col gap-2.5 rounded-2xl bg-canvas p-4">
                 <div class="flex items-center gap-2 text-[17px] font-bold text-ink">
-                  <Icon name="bluetooth" :size="19" class="text-jade" />
-                  <span>鱼跃蓝牙血压计 BLE-BP02</span>
+                  <Icon name="heart" :size="20" />
+                  <span>鱼跃家用血压计 · 已连好</span>
                 </div>
                 <div class="e-sub text-ink-sub">
-                  <template v-if="bleStep === 'idle'">
-                    已记住常用设备，支持标准 GATT 协议自动重连读取。
+                  <template v-if="deviceStep === 'idle'">
+                    戴好袖带量完后，点下面按钮就能自动把数值传进来。
                   </template>
-                  <template v-else-if="bleStep === 'scanning'">
-                    正在连接蓝牙设备并读取测量数值…
+                  <template v-else-if="deviceStep === 'scanning'">
+                    正在接收血压计的测量结果…
                   </template>
                   <template v-else>
-                    读取成功：<strong class="tabular text-ink"
-                      >高压 {{ vSys }} / 低压 {{ vDia }} mmHg，心率 {{ vHr }}</strong
+                    已收到：<strong class="tabular text-ink"
+                      >高压 {{ vSys }} / 低压 {{ vDia }}，心率 {{ vHr }}</strong
                     >
                   </template>
                 </div>
               </div>
 
-              <template v-if="bleStep === 'done'">
-                <button
-                  type="button"
-                  class="e-body min-h-[54px] w-full rounded-2xl bg-jade font-bold text-white"
-                  @click="saveVital('BLE蓝牙同步')"
-                >
-                  确认入库
-                </button>
-              </template>
-              <template v-else>
-                <button
-                  type="button"
-                  class="e-body min-h-[54px] w-full rounded-2xl bg-jade font-bold text-white"
-                  @click="runBleSim(false)"
-                >
-                  一键蓝牙读取血压
-                </button>
-                <button
-                  type="button"
-                  class="e-sub min-h-[48px] w-full rounded-2xl border border-crimson/25 bg-crimson-soft font-bold text-crimson"
-                  @click="runBleSim(true)"
-                >
-                  模拟危急值（186/112）测试报警
-                </button>
-              </template>
+              <button
+                v-if="deviceStep === 'done'"
+                type="button"
+                class="e-body min-h-[54px] w-full rounded-2xl bg-jade font-bold text-white"
+                @click="saveVital('已连血压计')"
+              >
+                记到身体记录里
+              </button>
+              <button
+                v-else
+                type="button"
+                class="e-body min-h-[54px] w-full rounded-2xl bg-jade font-bold text-white"
+                @click="runDeviceRead"
+              >
+                读取血压计数值
+              </button>
             </template>
 
-            <!-- Manual Tab -->
             <template v-else-if="vitalMode === 'manual'">
               <div
                 v-for="row in [
-                  { label: '高压 (mmHg)', val: vSys, field: 'sys' as const, delta: 2 },
-                  { label: '低压 (mmHg)', val: vDia, field: 'dia' as const, delta: 2 },
+                  { label: '高压', val: vSys, field: 'sys' as const, delta: 2 },
+                  { label: '低压', val: vDia, field: 'dia' as const, delta: 2 },
                   { label: '心率 (次/分)', val: vHr, field: 'hr' as const, delta: 2 },
                   { label: '体温 (℃)', val: vTemp.toFixed(1), field: 'temp' as const, delta: 0.1 },
                 ]"
@@ -327,33 +339,32 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
               <button
                 type="button"
                 class="e-body min-h-[54px] w-full rounded-2xl bg-jade font-bold text-white"
-                @click="saveVital('手动录入')"
+                @click="saveVital('手动记录')"
               >
-                保存本次体征
+                保存本次记录
               </button>
             </template>
 
-            <!-- Voice Tab -->
             <template v-else>
               <div class="rounded-2xl bg-canvas p-5 text-center">
-                <div class="e-body font-bold text-ink">直接说出您的体征数值</div>
-                <div class="e-sub mt-1.5 text-ink-sub">例如：“今天高压 135，低压 85，心率 72”</div>
+                <div class="e-body font-bold text-ink">直接念出血压就行</div>
+                <div class="e-sub mt-1.5 text-ink-sub">比如：“高压 135，低压 85，心率 72”</div>
               </div>
               <button
                 type="button"
-                class="e-body flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl bg-ai-ink font-bold text-white"
+                class="e-body flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl bg-jade font-bold text-white"
                 @click="triggerVoiceVital"
               >
                 <Icon name="mic" :size="20" />
-                <span>模拟语音报数并核对</span>
+                <span>按住报数</span>
               </button>
             </template>
           </template>
 
-          <!-- 2. Meal Photo Modal -->
+          <!-- 2. 拍一拍饭菜（拆开相机主按钮 + 相册小字链接 + 去掉“样例体验”） -->
           <template v-else-if="store.activeModal === 'meal'">
             <div class="flex items-center justify-between">
-              <h3 class="text-[20px] font-bold text-ink">拍照识餐</h3>
+              <h3 class="text-[20px] font-bold text-ink">记一顿饭</h3>
               <button
                 type="button"
                 aria-label="关闭"
@@ -377,12 +388,11 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
               </button>
             </div>
 
-            <!-- Real Phone Camera / Photo Album Upload -->
             <label
-              class="e-body flex min-h-[54px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-jade font-bold text-white"
+              class="e-body flex min-h-[56px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-jade font-bold text-white shadow-[0_4px_12px_rgba(22,155,132,0.22)]"
             >
-              <Icon name="camera" :size="20" />
-              <span>打开相机 / 相册拍照识别</span>
+              <Icon name="camera" :size="22" />
+              <span>拍一拍饭菜</span>
               <input
                 type="file"
                 accept="image/*"
@@ -392,32 +402,43 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
               />
             </label>
 
-            <div class="text-[14px] font-semibold text-ink-sub">或点选实拍家常菜样例体验：</div>
-            <div class="flex flex-col gap-3">
-              <button
-                v-for="p in DEMO_MEAL_PRESETS"
-                :key="p.id"
-                type="button"
-                class="flex items-center gap-3 rounded-2xl border border-ink/8 bg-canvas p-2.5 text-left active:bg-surface-soft"
-                @click="analyzeMeal(store.modalMealSlot, p.dishes, p.image)"
-              >
-                <img
-                  :src="p.image"
-                  :alt="p.label"
-                  class="h-[68px] w-[88px] shrink-0 rounded-xl object-cover"
-                />
-                <div class="min-w-0 flex-1">
-                  <div class="e-sub font-bold text-ink">{{ p.label }}</div>
-                  <div class="mt-1 text-[13px] font-semibold text-jade">{{ p.tag }} · 点击识别</div>
-                </div>
-              </button>
+            <label
+              class="mx-auto cursor-pointer py-1 text-[15px] font-semibold text-jade underline underline-offset-4"
+            >
+              <span>从相册选照片</span>
+              <input type="file" accept="image/*" class="hidden" @change="handlePhotoUpload" />
+            </label>
+
+            <div class="border-t border-ink/[0.07] pt-3">
+              <div class="mb-2.5 text-[14.5px] font-semibold text-ink-sub">
+                常吃家常菜，点一下快记
+              </div>
+              <div class="flex flex-col gap-2.5">
+                <button
+                  v-for="p in COMMON_HOME_MEALS"
+                  :key="p.id"
+                  type="button"
+                  class="flex items-center gap-3 rounded-2xl border border-ink/8 bg-canvas p-2.5 text-left active:bg-surface-soft"
+                  @click="analyzeMeal(store.modalMealSlot, p.dishes, p.image)"
+                >
+                  <img
+                    :src="p.image"
+                    :alt="p.label"
+                    class="h-[64px] w-[84px] shrink-0 rounded-xl object-cover"
+                  />
+                  <div class="min-w-0 flex-1">
+                    <div class="e-sub font-bold text-ink">{{ p.label }}</div>
+                    <div class="mt-1 text-[13.5px] font-medium text-ink-sub">{{ p.sub }}</div>
+                  </div>
+                </button>
+              </div>
             </div>
           </template>
 
-          <!-- 3. Dish Manual Correction Modal -->
-          <template v-else-if="store.activeModal === 'dishFix' && currentFixMeal">
+          <!-- 3. 改杯量弹窗 -->
+          <template v-else-if="store.activeModal === 'cupSize'">
             <div class="flex items-center justify-between">
-              <h3 class="text-[20px] font-bold text-ink">修正识别菜名</h3>
+              <h3 class="text-[20px] font-bold text-ink">选择常用水杯大小</h3>
               <button
                 type="button"
                 aria-label="关闭"
@@ -427,9 +448,49 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
                 <Icon name="close" :size="20" />
               </button>
             </div>
-            <div class="e-sub text-ink-sub">
-              点选或取消菜品，系统按《中国食物成分表》实时重算热量与盐分：
+            <div class="flex flex-col gap-2.5">
+              <button
+                v-for="cup in [
+                  { name: '小杯（半杯）', ml: 100 },
+                  { name: '普通水杯（一杯）', ml: 200 },
+                  { name: '大保温杯（大杯）', ml: 350 },
+                ]"
+                :key="cup.ml"
+                type="button"
+                class="flex min-h-[54px] items-center justify-between rounded-2xl border px-4 text-left font-bold transition-colors"
+                :class="
+                  store.selectedCupMl === cup.ml
+                    ? 'border-jade bg-jade-soft text-jade'
+                    : 'border-ink/10 bg-canvas text-ink'
+                "
+                @click="
+                  () => {
+                    store.selectedCupMl = cup.ml
+                    closeModal()
+                    showToast(`已改为：${cup.name}`)
+                  }
+                "
+              >
+                <span class="e-body">{{ cup.name }}</span>
+                <span class="tabular text-[15px]">约 {{ cup.ml }}ml</span>
+              </button>
             </div>
+          </template>
+
+          <!-- 4. 修正识别菜名 -->
+          <template v-else-if="store.activeModal === 'dishFix' && currentFixMeal">
+            <div class="flex items-center justify-between">
+              <h3 class="text-[20px] font-bold text-ink">修改这顿吃的菜</h3>
+              <button
+                type="button"
+                aria-label="关闭"
+                class="inline-flex h-[42px] w-[42px] items-center justify-center rounded-full bg-surface-soft text-ink"
+                @click="closeModal"
+              >
+                <Icon name="close" :size="20" />
+              </button>
+            </div>
+            <div class="e-sub text-ink-sub">点选或取消菜品，系统会自动重新评价清淡程度：</div>
             <div class="flex flex-wrap gap-2">
               <button
                 v-for="dish in allDishNames"
@@ -451,14 +512,14 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
               class="e-body min-h-[52px] w-full rounded-2xl bg-jade font-bold text-white"
               @click="closeModal"
             >
-              完成修正（当前 {{ currentFixMeal.kcal }} 千卡）
+              改好了（{{ currentFixMeal.saltLevel }} · 约 {{ currentFixMeal.kcal }} 千卡）
             </button>
           </template>
 
-          <!-- 4. Sleep Modal -->
+          <!-- 5. 昨晚睡眠（无小数点，15分钟步进） -->
           <template v-else-if="store.activeModal === 'sleep'">
             <div class="flex items-center justify-between">
-              <h3 class="text-[20px] font-bold text-ink">昨晚睡眠记录</h3>
+              <h3 class="text-[20px] font-bold text-ink">昨晚睡得怎么样</h3>
               <button
                 type="button"
                 aria-label="关闭"
@@ -469,7 +530,6 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
               </button>
             </div>
 
-            <div class="e-sub font-bold text-ink">昨晚睡得怎么样？</div>
             <div class="grid grid-cols-3 gap-2">
               <button
                 v-for="feel in (['睡得香', '一般', '没睡好'] as const)"
@@ -488,22 +548,22 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
             </div>
 
             <div class="flex items-center justify-between rounded-2xl bg-canvas px-4 py-3">
-              <span class="e-sub font-bold text-ink">睡眠时长 (小时)</span>
+              <span class="e-sub font-bold text-ink">睡了多久</span>
               <div class="flex items-center gap-3">
                 <button
                   type="button"
                   class="h-[46px] w-[46px] rounded-xl border border-ink/12 bg-white text-[22px] font-bold"
-                  @click="store.sleep.hours = Math.max(3, Number((store.sleep.hours - 0.5).toFixed(1)))"
+                  @click="store.sleep.totalMinutes = Math.max(180, store.sleep.totalMinutes - 15)"
                 >
                   −
                 </button>
-                <span class="tabular min-w-[46px] text-center text-[22px] font-bold">{{
-                  store.sleep.hours
+                <span class="tabular min-w-[92px] text-center text-[20px] font-bold">{{
+                  sleepDurationText
                 }}</span>
                 <button
                   type="button"
                   class="h-[46px] w-[46px] rounded-xl border border-ink/12 bg-white text-[22px] font-bold"
-                  @click="store.sleep.hours = Math.min(12, Number((store.sleep.hours + 0.5).toFixed(1)))"
+                  @click="store.sleep.totalMinutes = Math.min(720, store.sleep.totalMinutes + 15)"
                 >
                   +
                 </button>
@@ -516,18 +576,18 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
               @click="
                 () => {
                   closeModal()
-                  showToast(`已记录睡眠：${store.sleep.hours}小时 · ${store.sleep.feeling}`)
+                  showToast(`已记下睡眠：${sleepDurationText} · ${store.sleep.feeling}`)
                 }
               "
             >
-              保存睡眠记录
+              保存睡眠
             </button>
           </template>
 
-          <!-- 5. Exercise Modal -->
+          <!-- 6. 今日活动 -->
           <template v-else-if="store.activeModal === 'exercise'">
             <div class="flex items-center justify-between">
-              <h3 class="text-[20px] font-bold text-ink">今日活动打卡</h3>
+              <h3 class="text-[20px] font-bold text-ink">记一笔今日活动</h3>
               <button
                 type="button"
                 aria-label="关闭"
@@ -574,18 +634,18 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
               @click="
                 () => {
                   closeModal()
-                  showToast(`已打卡：${store.exercise.type} ${store.exercise.minutes}分钟`)
+                  showToast(`已记下：${store.exercise.type} ${store.exercise.minutes}分钟`)
                 }
               "
             >
-              完成打卡
+              保存活动
             </button>
           </template>
 
-          <!-- 6. All Medications List + Elder Simple Add -->
+          <!-- 7. 今日全部用药 -->
           <template v-else-if="store.activeModal === 'medsAll'">
             <div class="flex items-center justify-between">
-              <h3 class="text-[20px] font-bold text-ink">今日用药清单</h3>
+              <h3 class="text-[20px] font-bold text-ink">今天要吃的药</h3>
               <button
                 type="button"
                 aria-label="关闭"
@@ -605,7 +665,7 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
                 <div>
                   <div class="e-body font-bold text-ink">{{ med.name }}</div>
                   <div class="text-[14px] text-ink-sub">
-                    {{ med.time }} · {{ med.dose }} · {{ med.note }}
+                    {{ med.times.join(' / ') }} · {{ med.dose }} · {{ med.note }}
                   </div>
                 </div>
                 <button
@@ -614,7 +674,7 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
                   class="min-h-[42px] shrink-0 rounded-full border border-ink/10 bg-white px-3.5 text-[14.5px] font-semibold text-ink"
                   @click="med.status = 'PENDING'"
                 >
-                  已服 · 撤回
+                  已吃 · 撤回
                 </button>
                 <button
                   v-else
@@ -623,11 +683,11 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
                   @click="
                     () => {
                       med.status = 'TAKEN'
-                      showToast(`已记录服用：${med.name}`)
+                      showToast(`已记下吃药：${med.name}`)
                     }
                   "
                 >
-                  打卡
+                  已吃
                 </button>
               </div>
             </div>
@@ -636,7 +696,7 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
               <input
                 v-model="quickMedName"
                 type="text"
-                placeholder="简单添加常用药或保健品..."
+                placeholder="添一个常用药或保健品…"
                 class="min-h-[46px] min-w-0 flex-1 rounded-xl border border-ink/12 bg-canvas px-3.5 text-[15px]"
               />
               <button
@@ -648,11 +708,11 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
             </form>
 
             <div class="text-[13.5px] leading-relaxed text-ink-faint">
-              安全提示：请严格遵医嘱或说明书服用，切勿自行增减药量。完整用药计划可在子女端远程代配。
+              温馨提示：请按医生嘱咐或说明书服用，切勿自行增减药量。
             </div>
           </template>
 
-          <!-- 7. Health Article Full Reader -->
+          <!-- 8. 健康听一听全文 -->
           <template v-else-if="store.activeModal === 'article' && currentArticle">
             <div class="flex items-center justify-between">
               <h3 class="text-[18px] font-bold text-ink-sub">{{ currentArticle.category }}</h3>
@@ -678,16 +738,14 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
               "
             >
               <Icon
-                :name="store.speakingId === currentArticle.id ? 'pause' : 'speaker'"
-                :size="20"
+                :name="store.speakingId === currentArticle.id ? 'pause' : 'play'"
+                :size="18"
               />
-              <span>{{
-                store.speakingId === currentArticle.id ? '暂停语音播报' : '语音播报全文'
-              }}</span>
+              <span>{{ store.speakingId === currentArticle.id ? '暂停播放' : '读给我听' }}</span>
             </button>
           </template>
 
-          <!-- 8. Manual Steps Fallback -->
+          <!-- 9. 手动记步 -->
           <template v-else-if="store.activeModal === 'manualSteps'">
             <div class="flex items-center justify-between">
               <h3 class="text-[20px] font-bold text-ink">手动补充今日步数</h3>
@@ -730,7 +788,7 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
                   store.steps.today = manualStepsVal
                   store.steps.history7d[store.steps.history7d.length - 1] = manualStepsVal
                   closeModal()
-                  showToast(`已更新今日步数：${manualStepsVal} 步`)
+                  showToast(`已记下今日步数：${manualStepsVal} 步`)
                 }
               "
             >
@@ -738,10 +796,10 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
             </button>
           </template>
 
-          <!-- 9. Compact More / Settings / Family Binding Code -->
+          <!-- 10. 更多设置与亲情码 -->
           <template v-else-if="store.activeModal === 'more'">
             <div class="flex items-center justify-between">
-              <h3 class="text-[20px] font-bold text-ink">更多设置与亲情码</h3>
+              <h3 class="text-[20px] font-bold text-ink">设置与亲情绑定</h3>
               <button
                 type="button"
                 aria-label="关闭"
@@ -753,7 +811,7 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
             </div>
 
             <div class="flex flex-col gap-2">
-              <span class="text-[14.5px] font-bold text-ink-sub">老人端字号大小</span>
+              <span class="text-[14.5px] font-bold text-ink-sub">字体大小</span>
               <div class="grid grid-cols-2 gap-1 rounded-xl bg-surface-soft p-1">
                 <button
                   type="button"
@@ -785,7 +843,7 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
             </div>
 
             <div class="flex flex-col gap-2">
-              <span class="text-[14.5px] font-bold text-ink-sub">语音播报语速</span>
+              <span class="text-[14.5px] font-bold text-ink-sub">语音语速</span>
               <div class="grid grid-cols-2 gap-1 rounded-xl bg-surface-soft p-1">
                 <button
                   type="button"
@@ -793,7 +851,7 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
                   :class="store.ttsSpeed === 'slow' ? 'bg-white text-ink shadow-xs' : 'text-ink-sub'"
                   @click="store.ttsSpeed = 'slow'"
                 >
-                  慢速（推荐）
+                  慢一点（推荐）
                 </button>
                 <button
                   type="button"
@@ -801,19 +859,18 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
                   :class="store.ttsSpeed === 'normal' ? 'bg-white text-ink shadow-xs' : 'text-ink-sub'"
                   @click="store.ttsSpeed = 'normal'"
                 >
-                  标准语速
+                  正常语速
                 </button>
               </div>
             </div>
 
             <div class="flex items-center justify-between gap-4 rounded-2xl bg-canvas p-4">
               <div>
-                <div class="text-[14px] text-ink-sub">子女扫码或输入亲情码绑定</div>
+                <div class="text-[14px] text-ink-sub">让子女扫码或输入亲情码</div>
                 <div class="tabular mt-1 text-[28px] font-bold tracking-[0.12em] text-jade">
                   {{ store.elders[0]?.code }}
                 </div>
               </div>
-              <!-- Clean Stylized QR Visual -->
               <svg width="64" height="64" viewBox="0 0 64 64" class="shrink-0 rounded-lg bg-white p-1.5 text-ink">
                 <rect x="4" y="4" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="4" />
                 <rect x="10" y="10" width="6" height="6" fill="currentColor" />
@@ -838,7 +895,7 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
                 }
               "
             >
-              切换至子女端视图
+              切换到子女视角
             </button>
           </template>
         </div>
