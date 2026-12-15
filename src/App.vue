@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import Icon from './components/Icon.vue'
+import LoginView from './components/LoginView.vue'
 import ElderTasksTab from './components/ElderTasksTab.vue'
 import ElderPanelTab from './components/ElderPanelTab.vue'
 import AISheetModal from './components/AISheetModal.vue'
@@ -21,12 +22,23 @@ const activeElder = computed(() => store.elders[store.activeElderIndex] ?? store
 
 function switchRole(role: 'ELDER' | 'FAMILY') {
   stopSpeaking()
+  store.loggedIn = true
   store.role = role
   store.aiOpen = false
+  store.aiFullscreen = false
   store.activeModal = null
 }
 
+function openLoginPage() {
+  stopSpeaking()
+  store.aiOpen = false
+  store.aiFullscreen = false
+  store.activeModal = null
+  store.loggedIn = false
+}
+
 function demoDeviceNormal() {
+  store.loggedIn = true
   store.role = 'ELDER'
   store.elderTab = 'panel'
   store.aiOpen = false
@@ -35,12 +47,14 @@ function demoDeviceNormal() {
 }
 
 function demoDeviceCritical() {
+  store.loggedIn = true
   store.role = 'ELDER'
   store.activeModal = null
   recordVital(186, 112, 118, 36.7, '已连血压计')
 }
 
 function openAuditForDefense() {
+  store.loggedIn = true
   store.role = 'FAMILY'
   store.aiOpen = false
   store.activeModal = 'auditLog'
@@ -81,19 +95,27 @@ function cycleElder() {
 
       <div class="flex flex-col gap-2 border-t border-ink/[0.07] pt-4">
         <span class="text-[13px] font-semibold text-ink-sub">切换视角</span>
-        <div class="grid grid-cols-2 gap-1 rounded-xl bg-surface-soft p-1">
+        <div class="grid grid-cols-3 gap-1 rounded-xl bg-surface-soft p-1">
           <button
             type="button"
-            class="rounded-lg py-2 text-[14px] font-semibold transition-colors"
-            :class="store.role === 'ELDER' ? 'bg-white text-ink shadow-xs' : 'text-ink-sub'"
+            class="rounded-lg py-2 text-[13.5px] font-semibold transition-colors"
+            :class="!store.loggedIn ? 'bg-white text-ink shadow-xs' : 'text-ink-sub'"
+            @click="openLoginPage"
+          >
+            登录页
+          </button>
+          <button
+            type="button"
+            class="rounded-lg py-2 text-[13.5px] font-semibold transition-colors"
+            :class="store.loggedIn && store.role === 'ELDER' ? 'bg-white text-ink shadow-xs' : 'text-ink-sub'"
             @click="switchRole('ELDER')"
           >
             长辈端
           </button>
           <button
             type="button"
-            class="rounded-lg py-2 text-[14px] font-semibold transition-colors"
-            :class="store.role === 'FAMILY' ? 'bg-white text-ink shadow-xs' : 'text-ink-sub'"
+            class="rounded-lg py-2 text-[13.5px] font-semibold transition-colors"
+            :class="store.loggedIn && store.role === 'FAMILY' ? 'bg-white text-ink shadow-xs' : 'text-ink-sub'"
             @click="switchRole('FAMILY')"
           >
             子女端
@@ -130,6 +152,7 @@ function cycleElder() {
           class="flex items-center justify-between rounded-xl border border-ink/[0.07] bg-canvas px-3.5 py-2.5 text-left text-[13.5px] font-medium text-ink hover:bg-jade-soft"
           @click="
             () => {
+              store.loggedIn = true
               store.role = 'ELDER'
               store.aiOpen = true
             }
@@ -157,7 +180,12 @@ function cycleElder() {
         <button
           type="button"
           class="flex items-center justify-between rounded-xl border border-ink/[0.07] bg-canvas px-3.5 py-2.5 text-left text-[13.5px] font-medium text-ink hover:bg-ochre-soft hover:text-ochre"
-          @click="triggerMissedMedDemo"
+          @click="
+            () => {
+              store.loggedIn = true
+              triggerMissedMedDemo()
+            }
+          "
         >
           <span>模拟上午漏服提醒</span>
           <span class="text-[12px] text-ink-faint">同步子女端</span>
@@ -207,24 +235,42 @@ function cycleElder() {
 
         <!-- WeChat Navigation Bar -->
         <header
-          class="flex h-[54px] shrink-0 items-center justify-between gap-2 border-b border-ink/[0.06] bg-surface px-3.5"
+          class="relative flex h-[54px] shrink-0 items-center justify-between gap-2 border-b border-ink/[0.06] bg-surface px-3.5"
         >
-          <template v-if="store.role === 'ELDER'">
-            <div class="flex min-w-0 items-center gap-2.5">
-              <button
-                type="button"
-                class="inline-flex h-[36px] shrink-0 items-center gap-1.5 rounded-full bg-crimson px-3 text-[14.5px] font-bold text-white shadow-[0_2px_8px_rgba(214,59,47,0.26)] active:scale-95"
-                @click="startSOS"
-              >
-                <Icon name="phone" :size="15" />
-                <span>紧急求助</span>
-              </button>
-              <span class="truncate text-[17.5px] font-bold text-ink">
-                {{ store.elderTab === 'tasks' ? '今天要做' : '身体记录' }}
-              </span>
+          <!-- Login Page Header (Centered Brand Title + WeChat Capsule) -->
+          <template v-if="!store.loggedIn">
+            <div class="w-10" />
+            <span class="pointer-events-none absolute left-1/2 -translate-x-1/2 text-[17.5px] font-bold text-ink">
+              安康伴
+            </span>
+            <div
+              class="hidden h-[30px] w-[76px] items-center justify-evenly rounded-full border border-ink/15 bg-white/90 text-ink md:flex"
+              aria-hidden="true"
+            >
+              <span class="text-[12px] font-bold tracking-widest">•••</span>
+              <span class="h-3.5 w-px bg-ink/15" />
+              <span class="text-[14px] font-bold">◎</span>
             </div>
+          </template>
 
-            <div class="flex shrink-0 items-center gap-2">
+          <!-- Elder View Header: Centered Title! -->
+          <template v-else-if="store.role === 'ELDER'">
+            <button
+              type="button"
+              class="relative z-10 inline-flex h-[36px] shrink-0 items-center gap-1.5 rounded-full bg-crimson px-3 text-[14px] font-bold text-white shadow-[0_2px_8px_rgba(214,59,47,0.26)] active:scale-95"
+              @click="startSOS"
+            >
+              <Icon name="phone" :size="15" />
+              <span>紧急求助</span>
+            </button>
+
+            <span
+              class="pointer-events-none absolute left-1/2 -translate-x-1/2 truncate text-[17.5px] font-bold text-ink"
+            >
+              {{ store.elderTab === 'tasks' ? '今天要做' : '身体记录' }}
+            </span>
+
+            <div class="relative z-10 flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
                 aria-label="更多设置"
@@ -287,81 +333,86 @@ function cycleElder() {
           </template>
         </header>
 
-        <!-- Scrollable Content -->
-        <main class="no-scrollbar flex-1 overflow-y-auto px-4 pb-8 pt-4">
-          <template v-if="store.role === 'ELDER'">
-            <ElderTasksTab v-if="store.elderTab === 'tasks'" />
-            <ElderPanelTab v-else />
-          </template>
-          <FamilyView v-else />
-        </main>
+        <!-- Login Page OR Logged-in App Body + Bottom Tabs -->
+        <LoginView v-if="!store.loggedIn" />
 
-        <!-- Elder Bottom Bar (Friendly Anthropomorphic Xiao'an Center Button — ZERO 4-point star!) -->
-        <nav
-          v-if="store.role === 'ELDER'"
-          class="relative z-10 grid h-[78px] shrink-0 grid-cols-[1fr_112px_1fr] items-end border-t border-ink/[0.07] bg-surface px-3 pb-3.5 pt-1.5"
-          aria-label="长辈端主导航"
-        >
-          <button
-            type="button"
-            class="flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl text-[14.5px] font-bold transition-colors"
-            :class="store.elderTab === 'tasks' ? 'text-jade' : 'text-ink-faint'"
-            @click="store.elderTab = 'tasks'"
+        <template v-else>
+          <!-- Scrollable Content -->
+          <main class="no-scrollbar flex-1 overflow-y-auto px-4 pb-8 pt-4">
+            <template v-if="store.role === 'ELDER'">
+              <ElderTasksTab v-if="store.elderTab === 'tasks'" />
+              <ElderPanelTab v-else />
+            </template>
+            <FamilyView v-else />
+          </main>
+
+          <!-- Elder Bottom Bar (Friendly Anthropomorphic Xiao'an Center Button — ZERO 4-point star!) -->
+          <nav
+            v-if="store.role === 'ELDER'"
+            class="relative z-10 grid h-[78px] shrink-0 grid-cols-[1fr_112px_1fr] items-end border-t border-ink/[0.07] bg-surface px-3 pb-3.5 pt-1.5"
+            aria-label="长辈端主导航"
           >
-            <Icon name="checkList" :size="24" />
-            <span>今天</span>
-          </button>
-
-          <div class="relative flex h-[52px] items-end justify-center">
             <button
               type="button"
-              aria-label="跟小安说话"
-              class="absolute bottom-1 flex h-[68px] w-[82px] flex-col items-center justify-center gap-0.5 rounded-[24px] bg-jade text-[13.5px] font-bold text-white shadow-[0_8px_20px_rgba(22,155,132,0.32),0_0_0_4px_#ffffff] transition-transform active:scale-95"
-              @click="store.aiOpen = true"
+              class="flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl text-[14.5px] font-bold transition-colors"
+              :class="store.elderTab === 'tasks' ? 'text-jade' : 'text-ink-faint'"
+              @click="store.elderTab = 'tasks'"
             >
-              <Icon name="xiaoan" :size="30" />
-              <span>问小安</span>
+              <Icon name="checkList" :size="24" />
+              <span>今天</span>
             </button>
-          </div>
 
-          <button
-            type="button"
-            class="flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl text-[14.5px] font-bold transition-colors"
-            :class="store.elderTab === 'panel' ? 'text-jade' : 'text-ink-faint'"
-            @click="store.elderTab = 'panel'"
+            <div class="relative flex h-[52px] items-end justify-center">
+              <button
+                type="button"
+                aria-label="跟小安说话"
+                class="absolute bottom-1 flex h-[68px] w-[82px] flex-col items-center justify-center gap-0.5 rounded-[24px] bg-jade text-[13.5px] font-bold text-white shadow-[0_8px_20px_rgba(22,155,132,0.32),0_0_0_4px_#ffffff] transition-transform active:scale-95"
+                @click="store.aiOpen = true"
+              >
+                <Icon name="xiaoan" :size="30" />
+                <span>问小安</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              class="flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl text-[14.5px] font-bold transition-colors"
+              :class="store.elderTab === 'panel' ? 'text-jade' : 'text-ink-faint'"
+              @click="store.elderTab = 'panel'"
+            >
+              <Icon name="chart" :size="24" />
+              <span>记录</span>
+            </button>
+          </nav>
+
+          <!-- Family Bottom Bar -->
+          <nav
+            v-else
+            class="grid h-[68px] shrink-0 grid-cols-3 border-t border-ink/[0.07] bg-surface px-2 pb-3 pt-1.5"
+            aria-label="子女端导航"
           >
-            <Icon name="chart" :size="24" />
-            <span>记录</span>
-          </button>
-        </nav>
+            <button
+              v-for="tab in [
+                { id: 'overview' as const, label: '今天', icon: 'home' as const },
+                { id: 'trends' as const, label: '趋势', icon: 'chart' as const },
+                { id: 'config' as const, label: '提醒与设置', icon: 'sliders' as const },
+              ]"
+              :key="tab.id"
+              type="button"
+              class="flex flex-col items-center justify-center gap-0.5 text-[13px] font-bold transition-colors"
+              :class="store.familyTab === tab.id ? 'text-jade' : 'text-ink-faint'"
+              @click="store.familyTab = tab.id"
+            >
+              <Icon :name="tab.icon" :size="22" />
+              <span>{{ tab.label }}</span>
+            </button>
+          </nav>
 
-        <!-- Family Bottom Bar (亲情化名称：今天 / 趋势 / 提醒与设置) -->
-        <nav
-          v-else
-          class="grid h-[68px] shrink-0 grid-cols-3 border-t border-ink/[0.07] bg-surface px-2 pb-3 pt-1.5"
-          aria-label="子女端导航"
-        >
-          <button
-            v-for="tab in [
-              { id: 'overview' as const, label: '今天', icon: 'home' as const },
-              { id: 'trends' as const, label: '趋势', icon: 'chart' as const },
-              { id: 'config' as const, label: '提醒与设置', icon: 'sliders' as const },
-            ]"
-            :key="tab.id"
-            type="button"
-            class="flex flex-col items-center justify-center gap-0.5 text-[13px] font-bold transition-colors"
-            :class="store.familyTab === tab.id ? 'text-jade' : 'text-ink-faint'"
-            @click="store.familyTab = tab.id"
-          >
-            <Icon :name="tab.icon" :size="22" />
-            <span>{{ tab.label }}</span>
-          </button>
-        </nav>
-
-        <!-- Overlays & Modals -->
-        <AISheetModal v-if="store.role === 'ELDER'" />
-        <ElderModals />
-        <FamilyModals />
+          <!-- Overlays & Modals -->
+          <AISheetModal v-if="store.role === 'ELDER'" />
+          <ElderModals />
+          <FamilyModals />
+        </template>
 
         <!-- Toast -->
         <Transition name="fade">

@@ -866,23 +866,11 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
 
             <div class="flex items-center justify-between gap-4 rounded-2xl bg-canvas p-4">
               <div>
-                <div class="text-[14px] text-ink-sub">让子女扫码或输入亲情码</div>
-                <div class="tabular mt-1 text-[28px] font-bold tracking-[0.12em] text-jade">
-                  {{ store.elders[0]?.code }}
+                <div class="text-[14px] text-ink-sub">已加入家庭：{{ store.familyOwnerName }}</div>
+                <div class="tabular mt-1 text-[24px] font-bold tracking-[0.1em] text-jade">
+                  家庭码 {{ store.familyInviteCode }}
                 </div>
               </div>
-              <svg width="64" height="64" viewBox="0 0 64 64" class="shrink-0 rounded-lg bg-white p-1.5 text-ink">
-                <rect x="4" y="4" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="4" />
-                <rect x="10" y="10" width="6" height="6" fill="currentColor" />
-                <rect x="42" y="4" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="4" />
-                <rect x="48" y="10" width="6" height="6" fill="currentColor" />
-                <rect x="4" y="42" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="4" />
-                <rect x="10" y="48" width="6" height="6" fill="currentColor" />
-                <rect x="28" y="28" width="8" height="8" fill="currentColor" />
-                <rect x="42" y="34" width="6" height="6" fill="currentColor" />
-                <rect x="52" y="46" width="8" height="8" fill="currentColor" />
-                <rect x="30" y="48" width="10" height="6" fill="currentColor" />
-              </svg>
             </div>
 
             <button
@@ -896,6 +884,19 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
               "
             >
               切换到子女视角
+            </button>
+
+            <button
+              type="button"
+              class="e-sub min-h-[46px] w-full rounded-2xl bg-surface-soft font-semibold text-ink-sub"
+              @click="
+                () => {
+                  closeModal()
+                  store.loggedIn = false
+                }
+              "
+            >
+              返回登录 / 重选身份
             </button>
           </template>
         </div>

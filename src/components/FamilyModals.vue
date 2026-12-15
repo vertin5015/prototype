@@ -360,6 +360,19 @@ function markAllRead() {
             >
               切换到长辈端视角
             </button>
+
+            <button
+              type="button"
+              class="min-h-[46px] w-full rounded-2xl bg-surface-soft text-[14.5px] font-semibold text-ink-sub"
+              @click="
+                () => {
+                  closeModal()
+                  store.loggedIn = false
+                }
+              "
+            >
+              退出登录 / 返回身份选择页
+            </button>
           </template>
 
           <!-- 4. Guardrail Audit Log Modal (Cleanly accessible from Settings or Desktop Defense Bar) -->

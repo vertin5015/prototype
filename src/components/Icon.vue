@@ -30,6 +30,10 @@ defineProps<{
     | 'send'
     | 'utensils'
     | 'chevronRight'
+    | 'expand'
+    | 'shrink'
+    | 'scan'
+    | 'wechat'
   size?: number
 }>()
 </script>
@@ -252,6 +256,26 @@ defineProps<{
     </template>
     <template v-else-if="name === 'chevronRight'">
       <polyline points="9 6 15 12 9 18" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+    </template>
+    <template v-else-if="name === 'expand'">
+      <polyline points="15 4 20 4 20 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      <polyline points="9 20 4 20 4 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      <line x1="20" y1="4" x2="14" y2="10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+      <line x1="4" y1="20" x2="10" y2="14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+    </template>
+    <template v-else-if="name === 'shrink'">
+      <polyline points="4 14 10 14 10 20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      <polyline points="20 10 14 10 14 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      <line x1="14" y1="10" x2="20" y2="4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+      <line x1="4" y1="20" x2="10" y2="14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+    </template>
+    <template v-else-if="name === 'scan'">
+      <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+      <line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+    </template>
+    <template v-else-if="name === 'wechat'">
+      <path d="M9.5 4.5C5.9 4.5 3 7 3 10.1C3 11.9 4 13.4 5.5 14.4L4.8 16.8L7.4 15.5C8.1 15.7 8.8 15.8 9.5 15.8C9.9 15.8 10.3 15.7 10.7 15.7C10.5 15.1 10.4 14.5 10.4 13.9C10.4 10.9 13 8.5 16.2 8.5C16.4 8.5 16.6 8.5 16.8 8.5C16.1 6.2 13.1 4.5 9.5 4.5Z" fill="currentColor" />
+      <path d="M16.2 9.8C13.3 9.8 11 11.7 11 14.1C11 16.5 13.3 18.4 16.2 18.4C16.8 18.4 17.4 18.3 18 18.1L20 19.2L19.5 17.3C20.7 16.5 21.4 15.4 21.4 14.1C21.4 11.7 19.1 9.8 16.2 9.8Z" fill="currentColor" fill-opacity="0.72" />
     </template>
   </svg>
 </template>

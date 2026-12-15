@@ -1,16 +1,15 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import Icon from './Icon.vue'
 import {
   store,
+  MEAL_PORTIONS,
   waterSummary,
   todayCalories,
   sleepDurationText,
   showToast,
   sendFamilyVoiceReminder,
 } from '../stores/healthStore'
-
-const bindCodeInput = ref('')
 
 const activeElder = computed(() => store.elders[store.activeElderIndex] ?? store.elders[0])
 const enabledMeds = computed(() => store.medications.filter((m) => m.enabled))
@@ -94,14 +93,15 @@ function setPrimaryContact(id: string) {
   showToast('已更新首选紧急联系人')
 }
 
-function bindByCode() {
-  const c = bindCodeInput.value.replace(/\s+/g, '')
-  if (c.length < 6) {
-    showToast('请输入 6 位亲情码')
-    return
+function copyInviteCode() {
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(store.familyInviteCode.replace(/\s+/g, '')).catch(() => {})
   }
-  bindCodeInput.value = ''
-  showToast('亲情绑定成功，已同步长辈健康档案')
+  showToast(`已复制家庭亲情码 ${store.familyInviteCode}，可发给爸妈加入`)
+}
+
+function portionLabel(portion: 'full' | 'half' | 'shared') {
+  return MEAL_PORTIONS.find((p) => p.id === portion)?.label ?? ''
 }
 
 function callMom() {
@@ -289,7 +289,7 @@ function callMom() {
                 {{ m.mealType }} · {{ m.dishes.join('、') }}
               </div>
               <div class="tabular mt-0.5 text-[12.5px] text-ink-sub">
-                约 {{ m.kcal }} 千卡 · 盐约 {{ m.saltG }}g（{{ m.saltLevel }}）
+                {{ m.portion !== 'full' ? `${portionLabel(m.portion)} · ` : '' }}约 {{ m.kcal }} 千卡 · 盐约 {{ m.saltG }}g（{{ m.saltLevel }}）
               </div>
               <div class="mt-1.5 flex flex-wrap items-center justify-between gap-1.5">
                 <span
@@ -695,13 +695,29 @@ function callMom() {
         </div>
       </section>
 
-      <!-- Emergency Contacts & Binding -->
+      <!-- Family Invite Code & Emergency Contacts -->
       <section
         class="rounded-[22px] border border-ink/[0.06] bg-surface p-4 shadow-[0_2px_10px_rgba(35,32,28,0.04)]"
       >
-        <div class="flex items-center justify-between pb-1">
-          <h2 class="text-[16px] font-bold text-ink">紧急联系人与亲情绑定</h2>
-          <span class="tabular text-[13px] font-bold text-jade">亲情码 {{ activeElder?.code }}</span>
+        <div class="flex items-center justify-between pb-2">
+          <div>
+            <h2 class="text-[16px] font-bold text-ink">邀请爸妈加入家庭</h2>
+            <div class="mt-0.5 text-[12px] text-ink-sub">长辈端扫码或输入下方亲情码即可加入</div>
+          </div>
+          <button
+            type="button"
+            class="min-h-[34px] rounded-full bg-jade-soft px-3.5 text-[12.5px] font-bold text-jade"
+            @click="copyInviteCode"
+          >
+            复制亲情码
+          </button>
+        </div>
+
+        <div class="mb-3 flex items-center justify-between rounded-2xl bg-canvas px-4 py-3">
+          <span class="text-[13px] font-semibold text-ink-sub">我的家庭亲情码</span>
+          <span class="tabular text-[22px] font-bold tracking-[0.14em] text-jade">{{
+            store.familyInviteCode
+          }}</span>
         </div>
 
         <div class="divide-y divide-ink/[0.07]">
@@ -724,22 +740,6 @@ function callMom() {
             </button>
           </div>
         </div>
-
-        <form class="mt-3 flex gap-2" @submit.prevent="bindByCode">
-          <input
-            v-model="bindCodeInput"
-            type="text"
-            maxlength="7"
-            placeholder="输入 6 位亲情码绑定其他长辈"
-            class="min-h-[42px] min-w-0 flex-1 rounded-xl border border-ink/12 bg-canvas px-3 text-[13.5px]"
-          />
-          <button
-            type="submit"
-            class="min-h-[42px] shrink-0 rounded-xl bg-jade-soft px-3.5 text-[13.5px] font-bold text-jade"
-          >
-            绑定
-          </button>
-        </form>
       </section>
     </template>
   </div>

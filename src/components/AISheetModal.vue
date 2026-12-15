@@ -3,8 +3,10 @@ import { nextTick, ref, watch } from 'vue'
 import Icon from './Icon.vue'
 import {
   store,
+  MEAL_PORTIONS,
   askAIWithGuardrail,
   recordVital,
+  setMealPortion,
   toggleSpeak,
   startSOS,
 } from '../stores/healthStore'
@@ -16,6 +18,7 @@ const streamEl = ref<HTMLElement | null>(null)
 
 function closeSheet() {
   store.aiOpen = false
+  store.aiFullscreen = false
 }
 
 function scrollToBottom() {
@@ -81,26 +84,41 @@ function getMealById(mealId?: string) {
     >
       <Transition name="sheet" appear>
         <div
-          class="flex h-[90%] w-full flex-col overflow-hidden rounded-t-[28px] bg-canvas shadow-[0_-12px_36px_rgba(35,32,28,0.18)]"
+          class="flex w-full flex-col overflow-hidden bg-canvas shadow-[0_-12px_36px_rgba(35,32,28,0.18)] transition-[height,border-radius] duration-200"
+          :class="store.aiFullscreen ? 'h-full rounded-none' : 'h-[90%] rounded-t-[28px]'"
         >
-          <!-- Simple Clear Header (Single close/return control — NO redundant buttons!) -->
-          <div class="flex shrink-0 items-center justify-between border-b border-ink/[0.07] bg-surface px-4 py-3.5">
-            <div class="flex items-center gap-2.5">
+          <!-- Simple Clear Header with compact Fullscreen toggle + Return -->
+          <div
+            class="flex shrink-0 items-center justify-between gap-2 border-b border-ink/[0.07] bg-surface px-4 pb-3.5"
+            :class="store.aiFullscreen ? 'pt-11' : 'pt-3.5'"
+          >
+            <div class="flex min-w-0 items-center gap-2.5">
               <Icon name="xiaoan" :size="36" />
-              <div>
-                <div class="e-body font-bold text-ink">健康管家小安</div>
-                <div class="text-[12.5px] text-ink-sub">随时跟我说话，帮您记饮食和血压</div>
+              <div class="min-w-0">
+                <div class="e-body truncate font-bold text-ink">健康管家小安</div>
+                <div class="truncate text-[12.5px] text-ink-sub">随时说话，帮您记饮食和血压</div>
               </div>
             </div>
-            <button
-              type="button"
-              aria-label="返回"
-              class="inline-flex min-h-[42px] items-center gap-1 rounded-full bg-surface-soft px-3.5 text-[15px] font-bold text-ink active:bg-ink/10"
-              @click="closeSheet"
-            >
-              <Icon name="close" :size="17" />
-              <span>返回</span>
-            </button>
+            <div class="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                :aria-label="store.aiFullscreen ? '还原窗口' : '放大为全屏'"
+                :title="store.aiFullscreen ? '还原窗口' : '放大为全屏'"
+                class="inline-flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full bg-surface-soft text-ink active:bg-ink/10"
+                @click="store.aiFullscreen = !store.aiFullscreen"
+              >
+                <Icon :name="store.aiFullscreen ? 'shrink' : 'expand'" :size="18" />
+              </button>
+              <button
+                type="button"
+                aria-label="返回"
+                class="inline-flex min-h-[40px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-surface-soft px-3.5 text-[15px] font-bold text-ink active:bg-ink/10"
+                @click="closeSheet"
+              >
+                <Icon name="close" :size="17" />
+                <span>返回</span>
+              </button>
+            </div>
           </div>
 
           <!-- Chat Stream -->
@@ -170,11 +188,47 @@ function getMealById(mealId?: string) {
                   }}。{{ getMealById(msg.mealId)?.advice }}
                 </div>
 
-                <!-- Subordinate nutrition figures -->
+                <!-- Portion Quick Adjustment: 全吃完 / 吃了一半 / 与家人分食 -->
+                <div class="flex flex-col gap-1.5">
+                  <div class="text-[13.5px] font-semibold text-ink-sub">这顿吃了多少？（点一下自动重算）</div>
+                  <div class="grid grid-cols-3 gap-2">
+                    <button
+                      v-for="p in MEAL_PORTIONS"
+                      :key="p.id"
+                      type="button"
+                      class="flex min-h-[52px] flex-col items-center justify-center rounded-2xl border px-1.5 py-1.5 text-center transition-colors"
+                      :class="
+                        getMealById(msg.mealId)?.portion === p.id
+                          ? 'border-jade bg-jade text-white shadow-xs'
+                          : 'border-ink/10 bg-canvas text-ink active:bg-surface-soft'
+                      "
+                      @click="setMealPortion(msg.mealId!, p.id)"
+                    >
+                      <span class="text-[14.5px] font-bold leading-tight">{{ p.label }}</span>
+                      <span
+                        class="mt-0.5 text-[11.5px]"
+                        :class="
+                          getMealById(msg.mealId)?.portion === p.id
+                            ? 'text-white/85'
+                            : 'text-ink-faint'
+                        "
+                      >
+                        {{ p.sub }}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Subordinate nutrition figures (Live recalculated by portion!) -->
                 <div class="tabular rounded-xl bg-canvas px-3 py-2 text-[13.5px] text-ink-sub">
-                  参考估算：约 {{ getMealById(msg.mealId)?.kcal }} 千卡 · 碳水
+                  实际摄入参考：约 <strong class="text-ink">{{ getMealById(msg.mealId)?.kcal }}</strong> 千卡 · 碳水
                   {{ getMealById(msg.mealId)?.carbs }}g · 盐约
-                  {{ getMealById(msg.mealId)?.saltG }}g
+                  <strong
+                    :class="
+                      getMealById(msg.mealId)?.saltLevel === '偏咸' ? 'text-ochre' : 'text-jade'
+                    "
+                    >{{ getMealById(msg.mealId)?.saltG }}g</strong
+                  >
                 </div>
 
                 <div class="flex flex-wrap gap-2">

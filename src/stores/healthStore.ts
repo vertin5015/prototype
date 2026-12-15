@@ -8,6 +8,13 @@ export type TtsSpeed = 'slow' | 'normal'
 export type VitalLevel = 'NORMAL' | 'WARN' | 'ALERT'
 export type MedStatus = 'PENDING' | 'TAKEN' | 'MISSED'
 export type MedFrequency = '每天一次' | '早晚各一次' | '隔天一次'
+export type MealPortion = 'full' | 'half' | 'shared'
+
+export const MEAL_PORTIONS: { id: MealPortion; label: string; ratio: number; sub: string }[] = [
+  { id: 'full', label: '全吃完', ratio: 1, sub: '整份' },
+  { id: 'half', label: '吃了一半', ratio: 0.5, sub: '半份' },
+  { id: 'shared', label: '与家人分食', ratio: 0.34, sub: '约1/3份' },
+]
 
 export interface Medication {
   id: string
@@ -28,6 +35,7 @@ export interface MealRecord {
   time: string
   image: string | null
   dishes: string[]
+  portion: MealPortion
   kcal: number
   carbs: number
   saltG: number
@@ -125,7 +133,8 @@ export const COMMON_HOME_MEALS = [
   },
 ]
 
-export function computeMealNutrition(dishes: string[]) {
+export function computeMealNutrition(dishes: string[], portion: MealPortion = 'full') {
+  const ratio = MEAL_PORTIONS.find((p) => p.id === portion)?.ratio ?? 1
   let kcal = 0
   let carbs = 0
   let saltG = 0
@@ -144,25 +153,31 @@ export function computeMealNutrition(dishes: string[]) {
     sodiumMg += item.sodiumMg
   }
 
-  saltG = Math.round(saltG * 10) / 10
+  kcal = Math.round(kcal * ratio)
+  carbs = Math.round(carbs * ratio)
+  saltG = Math.round(saltG * ratio * 10) / 10
+  sodiumMg = Math.round(sodiumMg * ratio)
+
   const saltLevel: '清淡' | '适中' | '偏咸' =
-    saltG >= 2.5 ? '偏咸' : saltG >= 1.5 ? '适中' : '清淡'
+    saltG >= 2.2 ? '偏咸' : saltG >= 1.3 ? '适中' : '清淡'
 
   const headline =
     saltLevel === '偏咸'
       ? '这顿偏咸，晚饭少放盐'
       : saltLevel === '适中'
-        ? '荤素均衡，吃得挺合适'
+        ? portion === 'full'
+          ? '荤素均衡，吃得挺合适'
+          : '份量控制得不错，盐分适中'
         : '这顿很清淡，吃得不错'
 
   const advice =
     saltLevel === '偏咸'
       ? '下午记得多喝两杯温水，下一顿尽量清淡少油。'
       : saltLevel === '适中'
-        ? '营养搭配合适，饭后歇二十分钟去散散步吧。'
+        ? '摄入量挺合适，饭后歇二十分钟去散散步吧。'
         : '清淡好消化，继续保持，白天记得分次喝温水。'
 
-  return { kcal, carbs, saltG, sodiumMg, saltLevel, headline, advice }
+  return { portion, kcal, carbs, saltG, sodiumMg, saltLevel, headline, advice }
 }
 
 function nowTimeStr() {
@@ -177,6 +192,10 @@ export function formatMinutesToDuration(mins: number) {
 }
 
 export const store = reactive({
+  loggedIn: false,
+  familyInviteCode: '849 206',
+  familyOwnerName: '陈婷（女儿）',
+
   role: 'ELDER' as Role,
   elderTab: 'tasks' as ElderTab,
   familyTab: 'overview' as FamilyTab,
@@ -186,10 +205,11 @@ export const store = reactive({
   ttsSpeed: 'slow' as TtsSpeed,
   speakingId: null as string | null,
   toastText: '' as string,
-  familyVoiceMessage: '' as string, // Warm voice message sent by child to elder
+  familyVoiceMessage: '' as string,
 
   // Clean standard overlays
   aiOpen: false,
+  aiFullscreen: false,
   activeModal: null as
     | null
     | 'vitals'
@@ -783,7 +803,15 @@ export function toggleDishOnMeal(mealId: string, dish: string) {
   } else {
     meal.dishes.push(dish)
   }
-  Object.assign(meal, computeMealNutrition(meal.dishes))
+  Object.assign(meal, computeMealNutrition(meal.dishes, meal.portion))
+}
+
+export function setMealPortion(mealId: string, portion: MealPortion) {
+  const meal = store.meals.find((m) => m.id === mealId)
+  if (!meal) return
+  Object.assign(meal, computeMealNutrition(meal.dishes, portion))
+  const label = MEAL_PORTIONS.find((p) => p.id === portion)?.label ?? ''
+  showToast(`已按「${label}」重算：约 ${meal.kcal} 千卡 · 盐 ${meal.saltG}g`)
 }
 
 export function startSOS() {
