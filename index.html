@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>安康伴 · 老年人日常健康助手小程序原型</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="workbench" id="workbench">
+    <button class="clean-exit-btn" data-action="toggle-clean">退出纯净截图模式</button>
+
+    <!-- Desktop Prototype Demo Control Panel (Hideable for thesis screenshots) -->
+    <aside class="demo-panel" aria-label="原型演示控制台">
+      <div class="demo-header">
+        <h1>安康伴 · 小程序原型</h1>
+        <p>老年人日常健康助手双端可交互原型。所有操作在老人端与子女端实时联动。</p>
+      </div>
+
+      <div class="demo-group">
+        <span class="demo-group-label">切换体验视角</span>
+        <div class="segmented">
+          <button data-wb-role="ELDER" data-action="switch-role" data-role="ELDER" class="active">老人端</button>
+          <button data-wb-role="FAMILY" data-action="switch-role" data-role="FAMILY">子女端</button>
+        </div>
+      </div>
+
+      <div class="demo-group">
+        <span class="demo-group-label">老人端适老字号</span>
+        <div class="segmented">
+          <button data-wb-font="standard" data-action="set-font" data-size="standard" class="active">标准大字</button>
+          <button data-wb-font="xl" data-action="set-font" data-size="xl">超大字</button>
+        </div>
+      </div>
+
+      <div class="demo-group">
+        <span class="demo-group-label">答辩核心场景一键演示</span>
+        <div class="demo-actions">
+          <button class="demo-trigger" data-action="open-ai">
+            <span>打开 AI 前后浮层</span>
+            <span class="hint">可切换全屏</span>
+          </button>
+          <button class="demo-trigger" data-action="demo-ble-normal">
+            <span>模拟蓝牙正常测压</span>
+            <span class="hint">129/81</span>
+          </button>
+          <button class="demo-trigger danger-trigger" data-action="demo-ble-critical">
+            <span>模拟危急值 + 安全围栏</span>
+            <span class="hint">186/112</span>
+          </button>
+          <button class="demo-trigger" data-action="demo-missed-med">
+            <span>模拟漏服关怀通知</span>
+            <span class="hint">同步子女端</span>
+          </button>
+        </div>
+      </div>
+
+      <button class="demo-foot-btn" data-action="toggle-clean">
+        <span>进入纯净截图模式</span>
+      </button>
+    </aside>
+
+    <!-- WeChat Mini Program Device Frame (375x812 logical viewport) -->
+    <div class="phone-bezel">
+      <div class="phone-screen" id="phone-screen">
+        <div class="app-layer" id="app-layer"></div>
+        <div id="overlay-host"></div>
+        <div id="phone-toast-host"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
