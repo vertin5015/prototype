@@ -1,0 +1,358 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import Icon from './components/Icon.vue'
+import ElderTasksTab from './components/ElderTasksTab.vue'
+import ElderPanelTab from './components/ElderPanelTab.vue'
+import AISheetModal from './components/AISheetModal.vue'
+import ElderModals from './components/ElderModals.vue'
+import FamilyView from './components/FamilyView.vue'
+import FamilyModals from './components/FamilyModals.vue'
+import {
+  store,
+  unreadAlertsCount,
+  startSOS,
+  recordVital,
+  triggerMissedMedDemo,
+  stopSpeaking,
+  showToast,
+} from './stores/healthStore'
+
+const activeElder = computed(() => store.elders[store.activeElderIndex] ?? store.elders[0])
+
+function switchRole(role: 'ELDER' | 'FAMILY') {
+  stopSpeaking()
+  store.role = role
+  store.aiOpen = false
+  store.aiFullscreen = false
+  store.activeModal = null
+}
+
+function demoBleNormal() {
+  store.role = 'ELDER'
+  store.elderTab = 'panel'
+  store.aiOpen = false
+  store.activeModal = null
+  recordVital(129, 81, 72, 36.5, 'BLE蓝牙同步')
+}
+
+function demoBleCritical() {
+  store.role = 'ELDER'
+  store.activeModal = null
+  recordVital(186, 112, 118, 36.7, 'BLE蓝牙同步')
+}
+
+function cycleElder() {
+  store.activeElderIndex = (store.activeElderIndex + 1) % store.elders.length
+  showToast(`已切换查看：${store.elders[store.activeElderIndex]?.name}`)
+}
+</script>
+
+<template>
+  <div
+    class="flex min-h-dvh w-full items-center justify-center bg-canvas md:gap-8 md:bg-stage md:p-6"
+    :class="store.cleanMode ? '!bg-[#EFF1EE] !p-4' : ''"
+  >
+    <!-- Exit Clean Screenshot Mode Pill -->
+    <button
+      v-if="store.cleanMode"
+      type="button"
+      class="fixed top-4 right-4 z-50 hidden rounded-full bg-ink/85 px-4 py-2 text-[13.5px] font-semibold text-white shadow-lg md:inline-flex"
+      @click="store.cleanMode = false"
+    >
+      退出纯净截图模式
+    </button>
+
+    <!-- Desktop Demo Control Panel (Hidden on Mobile & Clean Mode) -->
+    <aside
+      v-if="!store.cleanMode"
+      class="hidden max-h-[820px] w-[306px] shrink-0 flex-col gap-5 overflow-y-auto rounded-[24px] border border-ink/[0.07] bg-surface p-6 shadow-[0_10px_28px_rgba(22,35,31,0.05)] md:flex"
+      aria-label="原型演示控制台"
+    >
+      <div>
+        <h1 class="text-[19px] font-bold tracking-tight text-ink">安康伴 · 小程序原型</h1>
+        <p class="mt-1.5 text-[13px] leading-relaxed text-ink-sub">
+          温润青釉 · 苹果健康人文风。老人端与子女端实时联动，手机端自动铺满全屏体验。
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-2 border-t border-ink/[0.07] pt-4">
+        <span class="text-[13px] font-semibold text-ink-sub">切换体验视角</span>
+        <div class="grid grid-cols-2 gap-1 rounded-xl bg-surface-soft p-1">
+          <button
+            type="button"
+            class="rounded-lg py-2 text-[14px] font-semibold transition-colors"
+            :class="store.role === 'ELDER' ? 'bg-white text-ink shadow-xs' : 'text-ink-sub'"
+            @click="switchRole('ELDER')"
+          >
+            老人端
+          </button>
+          <button
+            type="button"
+            class="rounded-lg py-2 text-[14px] font-semibold transition-colors"
+            :class="store.role === 'FAMILY' ? 'bg-white text-ink shadow-xs' : 'text-ink-sub'"
+            @click="switchRole('FAMILY')"
+          >
+            子女端
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2 border-t border-ink/[0.07] pt-4">
+        <span class="text-[13px] font-semibold text-ink-sub">老人端适老字号</span>
+        <div class="grid grid-cols-2 gap-1 rounded-xl bg-surface-soft p-1">
+          <button
+            type="button"
+            class="rounded-lg py-2 text-[14px] font-semibold transition-colors"
+            :class="store.fontSize === 'standard' ? 'bg-white text-ink shadow-xs' : 'text-ink-sub'"
+            @click="store.fontSize = 'standard'"
+          >
+            标准大字
+          </button>
+          <button
+            type="button"
+            class="rounded-lg py-2 text-[14px] font-semibold transition-colors"
+            :class="store.fontSize === 'xl' ? 'bg-white text-ink shadow-xs' : 'text-ink-sub'"
+            @click="store.fontSize = 'xl'"
+          >
+            超大字
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2 border-t border-ink/[0.07] pt-4">
+        <span class="text-[13px] font-semibold text-ink-sub">答辩场景一键演示</span>
+        <button
+          type="button"
+          class="flex items-center justify-between rounded-xl border border-ink/[0.07] bg-canvas px-3.5 py-2.5 text-left text-[13.5px] font-medium text-ink transition-colors hover:bg-jade-soft"
+          @click="
+            () => {
+              store.role = 'ELDER'
+              store.aiOpen = true
+            }
+          "
+        >
+          <span>打开 AI 助手浮层</span>
+          <span class="text-[12px] text-ink-faint">支持全屏</span>
+        </button>
+        <button
+          type="button"
+          class="flex items-center justify-between rounded-xl border border-ink/[0.07] bg-canvas px-3.5 py-2.5 text-left text-[13.5px] font-medium text-ink transition-colors hover:bg-jade-soft"
+          @click="demoBleNormal"
+        >
+          <span>模拟蓝牙正常测压</span>
+          <span class="tabular text-[12px] text-ink-faint">129/81</span>
+        </button>
+        <button
+          type="button"
+          class="flex items-center justify-between rounded-xl border border-ink/[0.07] bg-canvas px-3.5 py-2.5 text-left text-[13.5px] font-medium text-ink transition-colors hover:bg-crimson-soft hover:text-crimson"
+          @click="demoBleCritical"
+        >
+          <span>模拟危急值 + 围栏拦截</span>
+          <span class="tabular text-[12px] text-ink-faint">186/112</span>
+        </button>
+        <button
+          type="button"
+          class="flex items-center justify-between rounded-xl border border-ink/[0.07] bg-canvas px-3.5 py-2.5 text-left text-[13.5px] font-medium text-ink transition-colors hover:bg-jade-soft"
+          @click="triggerMissedMedDemo"
+        >
+          <span>模拟漏服关怀通知</span>
+          <span class="text-[12px] text-ink-faint">同步子女端</span>
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="mt-1 min-h-[44px] w-full rounded-xl bg-ai-ink text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
+        @click="store.cleanMode = true"
+      >
+        进入纯净截图模式
+      </button>
+    </aside>
+
+    <!-- Phone Viewport (Full-bleed on mobile, crisp 375x812 bezel on desktop) -->
+    <div
+      class="relative h-dvh w-full md:h-[830px] md:w-[393px] md:shrink-0 md:rounded-[48px] md:bg-[#19211E] md:p-[9px] md:shadow-[0_24px_60px_rgba(22,35,31,0.16)]"
+    >
+      <div
+        class="relative flex h-full w-full flex-col overflow-hidden bg-canvas md:rounded-[40px]"
+        :class="store.role === 'ELDER' && store.fontSize === 'xl' ? 'elder-xl' : ''"
+      >
+        <!-- Simulated Status Bar (Desktop Bezel Only; real phones have their own) -->
+        <div
+          class="hidden h-11 shrink-0 items-center justify-between bg-surface px-6 pt-2.5 text-[13.5px] font-semibold text-ink md:flex"
+          aria-hidden="true"
+        >
+          <span class="tabular">15:58</span>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[11.5px]">5G</span>
+            <span
+              class="inline-block h-[11px] w-[22px] rounded-[3px] border-[1.5px] border-ink p-[1px]"
+            >
+              <span class="block h-full w-[78%] rounded-[1px] bg-ink" />
+            </span>
+          </div>
+        </div>
+
+        <!-- WeChat Navigation Bar -->
+        <header
+          class="flex h-[54px] shrink-0 items-center justify-between gap-2 border-b border-ink/[0.06] bg-surface px-3.5"
+        >
+          <template v-if="store.role === 'ELDER'">
+            <div class="flex min-w-0 items-center gap-2.5">
+              <button
+                type="button"
+                class="inline-flex h-[36px] shrink-0 items-center gap-1.5 rounded-full bg-crimson px-3 text-[14.5px] font-bold text-white shadow-[0_2px_6px_rgba(194,56,43,0.22)] active:scale-95"
+                @click="startSOS"
+              >
+                <Icon name="phone" :size="15" />
+                <span>紧急求助</span>
+              </button>
+              <span class="truncate text-[17.5px] font-bold text-ink">
+                {{ store.elderTab === 'tasks' ? '今日事项' : '健康面板' }}
+              </span>
+            </div>
+
+            <div class="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                aria-label="更多设置"
+                class="inline-flex h-[36px] w-[36px] items-center justify-center rounded-full bg-surface-soft text-ink active:bg-ink/10"
+                @click="store.activeModal = 'more'"
+              >
+                <Icon name="settings" :size="18" />
+              </button>
+              <div
+                class="hidden h-[30px] w-[76px] items-center justify-evenly rounded-full border border-ink/15 bg-white/90 text-ink md:flex"
+                aria-hidden="true"
+              >
+                <span class="text-[12px] font-bold tracking-widest">•••</span>
+                <span class="h-3.5 w-px bg-ink/15" />
+                <span class="text-[14px] font-bold">◎</span>
+              </div>
+            </div>
+          </template>
+
+          <template v-else>
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-full bg-surface-soft px-3 py-1.5 text-[14.5px] font-bold text-ink"
+              @click="cycleElder"
+            >
+              <span>{{ activeElder?.relation }} · {{ activeElder?.name }}</span>
+              <span class="text-[12px] font-medium text-ink-sub">切换</span>
+            </button>
+
+            <div class="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                aria-label="异常通知"
+                class="relative inline-flex h-[36px] w-[36px] items-center justify-center rounded-full bg-surface-soft text-ink"
+                @click="store.activeModal = 'alerts'"
+              >
+                <Icon name="bell" :size="18" />
+                <span
+                  v-if="unreadAlertsCount > 0"
+                  class="absolute top-1 right-1 h-2.5 w-2.5 rounded-full border-2 border-surface bg-crimson"
+                />
+              </button>
+              <div
+                class="hidden h-[30px] w-[76px] items-center justify-evenly rounded-full border border-ink/15 bg-white/90 text-ink md:flex"
+                aria-hidden="true"
+              >
+                <span class="text-[12px] font-bold tracking-widest">•••</span>
+                <span class="h-3.5 w-px bg-ink/15" />
+                <span class="text-[14px] font-bold">◎</span>
+              </div>
+            </div>
+          </template>
+        </header>
+
+        <!-- Scrollable Page Content -->
+        <main class="no-scrollbar flex-1 overflow-y-auto px-4 pb-7 pt-4">
+          <template v-if="store.role === 'ELDER'">
+            <ElderTasksTab v-if="store.elderTab === 'tasks'" />
+            <ElderPanelTab v-else />
+          </template>
+          <FamilyView v-else />
+        </main>
+
+        <!-- Bottom Navigation Bar -->
+        <nav
+          v-if="store.role === 'ELDER'"
+          class="relative z-10 grid h-[76px] shrink-0 grid-cols-[1fr_108px_1fr] items-end border-t border-ink/[0.07] bg-surface px-3 pb-3.5 pt-1.5"
+          aria-label="老人端主导航"
+        >
+          <button
+            type="button"
+            class="flex h-[52px] flex-col items-center justify-center gap-1 rounded-2xl text-[14.5px] font-bold transition-colors"
+            :class="store.elderTab === 'tasks' ? 'text-jade' : 'text-ink-faint'"
+            @click="store.elderTab = 'tasks'"
+          >
+            <Icon name="checkList" :size="23" />
+            <span>事项</span>
+          </button>
+
+          <!-- Harmonious Deep Pine-Ink Center AI Button (No garish neon blue!) -->
+          <div class="relative flex h-[52px] items-end justify-center">
+            <button
+              type="button"
+              aria-label="打开健康助手小安"
+              class="absolute bottom-1 flex h-[62px] w-[78px] flex-col items-center justify-center gap-0.5 rounded-[22px] bg-ai-ink text-[14px] font-bold text-white shadow-[0_6px_18px_rgba(24,54,52,0.28),0_0_0_4px_#ffffff] transition-transform active:scale-95"
+              @click="store.aiOpen = true"
+            >
+              <Icon name="sparkle" :size="20" class="text-[#A9D8C7]" />
+              <span>问小安</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            class="flex h-[52px] flex-col items-center justify-center gap-1 rounded-2xl text-[14.5px] font-bold transition-colors"
+            :class="store.elderTab === 'panel' ? 'text-jade' : 'text-ink-faint'"
+            @click="store.elderTab = 'panel'"
+          >
+            <Icon name="chart" :size="23" />
+            <span>数据</span>
+          </button>
+        </nav>
+
+        <nav
+          v-else
+          class="grid h-[68px] shrink-0 grid-cols-3 border-t border-ink/[0.07] bg-surface px-2 pb-3 pt-1.5"
+          aria-label="子女端导航"
+        >
+          <button
+            v-for="tab in [
+              { id: 'overview' as const, label: '监护概览', icon: 'home' as const },
+              { id: 'trends' as const, label: '趋势分析', icon: 'chart' as const },
+              { id: 'config' as const, label: '代配管理', icon: 'sliders' as const },
+            ]"
+            :key="tab.id"
+            type="button"
+            class="flex flex-col items-center justify-center gap-1 text-[13px] font-bold transition-colors"
+            :class="store.familyTab === tab.id ? 'text-jade' : 'text-ink-faint'"
+            @click="store.familyTab = tab.id"
+          >
+            <Icon :name="tab.icon" :size="20" />
+            <span>{{ tab.label }}</span>
+          </button>
+        </nav>
+
+        <!-- Modals & AI Sheet (Standard Clean Overlays inside Phone Frame) -->
+        <AISheetModal v-if="store.role === 'ELDER'" />
+        <ElderModals />
+        <FamilyModals />
+
+        <!-- Toast Banner -->
+        <Transition name="fade">
+          <div
+            v-if="store.toastText"
+            class="pointer-events-none absolute top-[66px] right-4 left-4 z-[70] rounded-2xl bg-ink/90 px-4 py-3 text-center text-[15px] font-semibold text-white shadow-lg md:top-[108px]"
+          >
+            {{ store.toastText }}
+          </div>
+        </Transition>
+      </div>
+    </div>
+  </div>
+</template>

@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+@theme {
+  /* 温润青釉 · 苹果健康人文风 (Single Cohesive Accent + Restrained Neutrals) */
+  --color-stage: #eceeeb;
+  --color-canvas: #f6f7f5;
+  --color-surface: #ffffff;
+  --color-surface-soft: #eff2f0;
+
+  --color-ink: #16231f;
+  --color-ink-sub: #4d5e58;
+  --color-ink-faint: #677771;
+
+  --color-jade: #1f5e4d;
+  --color-jade-hover: #17493b;
+  --color-jade-soft: #ecf4f1;
+
+  --color-ai-ink: #183634;
+  --color-ai-soft: #eaf1ef;
+
+  --color-water: #2e7890;
+  --color-water-soft: #ebf4f7;
+
+  --color-ochre: #b45a1a;
+  --color-ochre-soft: #fdf3e7;
+
+  --color-crimson: #c2382b;
+  --color-crimson-soft: #fceceb;
+
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+:root {
+  --e-title: 24px;
+  --e-body: 18.5px;
+  --e-sub: 15px;
+}
+
+.elder-xl {
+  --e-title: 27px;
+  --e-body: 21.5px;
+  --e-sub: 17.5px;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.e-title {
+  font-size: var(--e-title);
+  line-height: 1.25;
+}
+
+.e-body {
+  font-size: var(--e-body);
+  line-height: 1.4;
+}
+
+.e-sub {
+  font-size: var(--e-sub);
+  line-height: 1.4;
+}
+
+/* Hide scrollbars cleanly inside mobile viewport */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Crisp standard modal & bottom sheet transitions (NO iOS recession) */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+.sheet-enter-active,
+.sheet-leave-active {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sheet-enter-from,
+.sheet-leave-to {
+  transform: translateY(28px);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
