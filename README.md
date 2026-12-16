@@ -1,5 +1,12 @@
 # 原型截图
 
+### 本地启动
+```
+npm install
+npm run dev
+
+```
+
 ### 登录页
 ![](./images/1.png)
 
