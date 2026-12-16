@@ -1,7 +1,20 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import Icon from './Icon.vue'
-import { store, showToast, type MedFrequency } from '../stores/healthStore'
+import {
+  store,
+  showToast,
+  pushTopicArticleToElder,
+  sendFamilyVoiceReminder,
+  type MedFrequency,
+} from '../stores/healthStore'
+
+const qaFilter = ref<'all' | 'attention'>('all')
+const filteredQALogs = computed(() =>
+  qaFilter.value === 'all'
+    ? store.qaLogs
+    : store.qaLogs.filter((l) => l.level !== 'normal'),
+)
 
 const name = ref('')
 const category = ref<'医嘱用药' | '保健品'>('医嘱用药')
@@ -126,7 +139,8 @@ function markAllRead() {
         store.activeModal === 'medForm' ||
         store.activeModal === 'alerts' ||
         store.activeModal === 'familySettings' ||
-        store.activeModal === 'auditLog'
+        store.activeModal === 'auditLog' ||
+        store.activeModal === 'qaLogs'
       "
       class="absolute inset-0 z-50 flex flex-col justify-end bg-ink/38 backdrop-blur-[2px]"
       @click.self="closeModal"
@@ -373,6 +387,99 @@ function markAllRead() {
             >
               退出登录 / 返回身份选择页
             </button>
+          </template>
+
+          <!-- 5. Full Elder <-> Xiao'an QA Review Log Modal -->
+          <template v-else-if="store.activeModal === 'qaLogs'">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-[19px] font-bold text-ink">妈妈与小安问答记录</h3>
+                <div class="mt-0.5 text-[12.5px] text-ink-sub">
+                  完整留存对话日志，方便子女审查并及时关心
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="关闭"
+                class="inline-flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full bg-surface-soft text-ink"
+                @click="closeModal"
+              >
+                <Icon name="close" :size="19" />
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1 rounded-xl bg-surface-soft p-1">
+              <button
+                type="button"
+                class="min-h-[38px] rounded-lg text-[13.5px] font-semibold"
+                :class="qaFilter === 'all' ? 'bg-white text-ink shadow-xs' : 'text-ink-sub'"
+                @click="qaFilter = 'all'"
+              >
+                全部记录 ({{ store.qaLogs.length }})
+              </button>
+              <button
+                type="button"
+                class="min-h-[38px] rounded-lg text-[13.5px] font-semibold"
+                :class="qaFilter === 'attention' ? 'bg-white text-ink shadow-xs' : 'text-ink-sub'"
+                @click="qaFilter = 'attention'"
+              >
+                需关注 ({{ store.qaLogs.filter((l) => l.level !== 'normal').length }})
+              </button>
+            </div>
+
+            <div class="flex flex-col gap-3">
+              <div
+                v-for="item in filteredQALogs"
+                :key="item.id"
+                class="flex flex-col gap-2 rounded-2xl border p-3.5"
+                :class="
+                  item.level === 'alert'
+                    ? 'border-crimson/25 bg-crimson-soft/60'
+                    : item.level === 'attention'
+                      ? 'border-ochre/25 bg-ochre-soft/65'
+                      : 'border-ink/[0.07] bg-canvas'
+                "
+              >
+                <div class="flex items-center justify-between gap-2 text-[12px]">
+                  <span class="font-semibold text-ink-sub">{{ item.time }}</span>
+                  <div class="flex items-center gap-1.5">
+                    <span class="rounded-full bg-white px-2 py-0.5 font-bold text-jade">
+                      {{ item.topic }}
+                    </span>
+                    <span
+                      v-if="item.level !== 'normal'"
+                      class="font-bold"
+                      :class="item.level === 'alert' ? 'text-crimson' : 'text-ochre'"
+                    >
+                      {{ item.level === 'alert' ? '高危关注' : '建议留意' }}
+                    </span>
+                  </div>
+                </div>
+                <div class="text-[14px] font-bold text-ink">妈妈问：“{{ item.question }}”</div>
+                <div class="text-[13.5px] leading-relaxed text-ink-sub">
+                  小安答：{{ item.answer }}
+                </div>
+                <div class="flex flex-wrap gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    class="min-h-[30px] rounded-full bg-white px-3 text-[12px] font-bold text-jade shadow-xs"
+                    @click="pushTopicArticleToElder(item.topic)"
+                  >
+                    推「{{ item.topic }}」语音科普
+                  </button>
+                  <button
+                    v-if="item.level !== 'normal'"
+                    type="button"
+                    class="min-h-[30px] rounded-full bg-white px-3 text-[12px] font-bold text-ochre shadow-xs"
+                    @click="
+                      sendFamilyVoiceReminder(`妈，刚看到您问了${item.topic}的事，有空咱们电话细聊呀。`)
+                    "
+                  >
+                    发语音叮嘱
+                  </button>
+                </div>
+              </div>
+            </div>
           </template>
 
           <!-- 4. Guardrail Audit Log Modal (Cleanly accessible from Settings or Desktop Defense Bar) -->

@@ -8,6 +8,7 @@ import AISheetModal from './components/AISheetModal.vue'
 import ElderModals from './components/ElderModals.vue'
 import FamilyView from './components/FamilyView.vue'
 import FamilyModals from './components/FamilyModals.vue'
+import DeviceCenterModal from './components/DeviceCenterModal.vue'
 import {
   store,
   unreadAlertsCount,
@@ -189,6 +190,19 @@ function cycleElder() {
         >
           <span>模拟上午漏服提醒</span>
           <span class="text-[12px] text-ink-faint">同步子女端</span>
+        </button>
+        <button
+          type="button"
+          class="flex items-center justify-between rounded-xl border border-ink/[0.07] bg-canvas px-3.5 py-2.5 text-left text-[13.5px] font-medium text-ink hover:bg-jade-soft"
+          @click="
+            () => {
+              store.loggedIn = true
+              store.activeModal = 'devices'
+            }
+          "
+        >
+          <span>打开智能健康设备中心</span>
+          <span class="text-[12px] text-ink-faint">手表/血压/血糖</span>
         </button>
         <button
           type="button"
@@ -412,6 +426,7 @@ function cycleElder() {
           <AISheetModal v-if="store.role === 'ELDER'" />
           <ElderModals />
           <FamilyModals />
+          <DeviceCenterModal />
         </template>
 
         <!-- Toast -->

@@ -7,8 +7,12 @@ import {
   waterSummary,
   todayCalories,
   sleepDurationText,
+  qaDigest,
+  connectedDevicesCount,
   showToast,
   sendFamilyVoiceReminder,
+  pushTopicArticleToElder,
+  syncAllDevices,
 } from '../stores/healthStore'
 
 const activeElder = computed(() => store.elders[store.activeElderIndex] ?? store.elders[0])
@@ -251,6 +255,80 @@ function callMom() {
             <div class="mt-0.5 text-[12.5px] font-semibold text-jade">
               {{ store.sleep.feeling }} · {{ store.steps.today }}步
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Elder <-> Xiao'an QA Summary, Interest Mining & Health Attention Card -->
+      <section
+        class="rounded-[22px] border border-ink/[0.06] bg-surface p-4 shadow-[0_2px_10px_rgba(35,32,28,0.04)]"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="flex items-center gap-1.5 text-[16px] font-bold text-ink">
+            <Icon name="chatBubble" :size="20" />
+            <span>{{ activeElder?.relation }}近期和小安聊了什么</span>
+          </h2>
+          <button
+            type="button"
+            class="text-[13px] font-bold text-jade"
+            @click="store.activeModal = 'qaLogs'"
+          >
+            全部 ({{ qaDigest.total }}) ›
+          </button>
+        </div>
+
+        <!-- Plain-language QA summary -->
+        <p class="mt-2.5 rounded-2xl bg-canvas p-3 text-[13.5px] leading-relaxed text-ink">
+          {{ qaDigest.summary }}
+        </p>
+
+        <!-- Health Warnings Mined from QA Logs -->
+        <div v-if="qaDigest.warnings.length" class="mt-2.5 flex flex-col gap-2">
+          <div
+            v-for="(w, idx) in qaDigest.warnings.slice(0, 2)"
+            :key="idx"
+            class="flex flex-col gap-2 rounded-2xl border border-ochre/20 bg-ochre-soft p-3"
+          >
+            <div class="text-[13px] font-semibold leading-snug text-ochre">▲ {{ w }}</div>
+            <div class="flex gap-2">
+              <button
+                type="button"
+                class="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-white px-3 text-[12px] font-bold text-ochre shadow-xs"
+                @click="
+                  sendFamilyVoiceReminder('妈，听小安说您最近问到药和睡眠的事，咱先按医嘱吃药，周末我陪您复查呀。')
+                "
+              >
+                <Icon name="mic" :size="12" />
+                <span>发语音叮嘱</span>
+              </button>
+              <button
+                type="button"
+                class="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-white px-3 text-[12px] font-semibold text-ink shadow-xs"
+                @click="callMom"
+              >
+                <Icon name="phone" :size="12" class="text-jade" />
+                <span>打个电话</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mined Interests -> One-tap push audio article to Elder -->
+        <div class="mt-3 border-t border-ink/[0.06] pt-2.5">
+          <div class="text-[12.5px] font-semibold text-ink-sub">
+            {{ activeElder?.relation }}最近最关心的话题（可一键推语音科普）：
+          </div>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <button
+              v-for="t in qaDigest.topTopics"
+              :key="t.topic"
+              type="button"
+              class="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-jade-soft px-3 text-[12.5px] font-bold text-jade active:bg-jade/15"
+              @click="pushTopicArticleToElder(t.topic)"
+            >
+              <span>{{ t.topic }} ({{ t.count }}次)</span>
+              <span class="rounded-full bg-white px-1.5 py-0.5 text-[11px] text-jade">推科普</span>
+            </button>
           </div>
         </div>
       </section>
@@ -613,6 +691,73 @@ function callMom() {
             </div>
           </div>
         </div>
+      </section>
+
+      <!-- Smart Health Devices Section (Watch, BP Monitor, Thermometer, Glucometer) -->
+      <section
+        class="rounded-[22px] border border-ink/[0.06] bg-surface p-4 shadow-[0_2px_10px_rgba(35,32,28,0.04)]"
+      >
+        <div class="flex items-center justify-between gap-2 pb-2">
+          <div>
+            <h2 class="text-[16px] font-bold text-ink">智能健康设备</h2>
+            <div class="mt-0.5 text-[12px] text-ink-sub">
+              已连接 {{ connectedDevicesCount }} 台（血压计 / 手表 / 体温计 / 血糖仪）
+            </div>
+          </div>
+          <button
+            type="button"
+            class="inline-flex min-h-[34px] items-center gap-1 rounded-full bg-jade px-3.5 text-[13px] font-bold text-white"
+            @click="store.activeModal = 'devices'"
+          >
+            <Icon name="plus" :size="14" />
+            <span>管理 / 添加</span>
+          </button>
+        </div>
+
+        <div class="divide-y divide-ink/[0.07]">
+          <div
+            v-for="dev in store.devices"
+            :key="dev.id"
+            class="flex items-center justify-between gap-2.5 py-2.5 last:pb-0"
+          >
+            <div class="flex min-w-0 items-center gap-2.5">
+              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-canvas">
+                <Icon
+                  :name="
+                    dev.category === 'watch'
+                      ? 'watch'
+                      : dev.category === 'thermometer'
+                        ? 'thermometer'
+                        : dev.category === 'glucometer'
+                          ? 'glucometer'
+                          : 'heart'
+                  "
+                  :size="20"
+                />
+              </div>
+              <div class="min-w-0">
+                <div class="truncate text-[14.5px] font-bold text-ink">{{ dev.name }}</div>
+                <div class="truncate text-[12px] text-ink-sub">
+                  {{ dev.lastSync }} · {{ dev.lastReading }}
+                </div>
+              </div>
+            </div>
+            <span
+              class="shrink-0 text-[12px] font-bold"
+              :class="dev.connected ? 'text-jade' : 'text-ink-faint'"
+            >
+              {{ dev.connected ? `已连 ${dev.battery}%` : '未连接' }}
+            </span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="mt-3 min-h-[40px] w-full rounded-xl bg-jade-soft text-[13.5px] font-bold text-jade"
+          @click="syncAllDevices"
+        >
+          一键同步所有已连设备
+        </button>
       </section>
 
       <!-- Dual BP Thresholds + Daily Step Goal (Natural Family Labels) -->

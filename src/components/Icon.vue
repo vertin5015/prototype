@@ -34,6 +34,10 @@ defineProps<{
     | 'shrink'
     | 'scan'
     | 'wechat'
+    | 'watch'
+    | 'thermometer'
+    | 'glucometer'
+    | 'chatBubble'
   size?: number
 }>()
 </script>
@@ -276,6 +280,32 @@ defineProps<{
     <template v-else-if="name === 'wechat'">
       <path d="M9.5 4.5C5.9 4.5 3 7 3 10.1C3 11.9 4 13.4 5.5 14.4L4.8 16.8L7.4 15.5C8.1 15.7 8.8 15.8 9.5 15.8C9.9 15.8 10.3 15.7 10.7 15.7C10.5 15.1 10.4 14.5 10.4 13.9C10.4 10.9 13 8.5 16.2 8.5C16.4 8.5 16.6 8.5 16.8 8.5C16.1 6.2 13.1 4.5 9.5 4.5Z" fill="currentColor" />
       <path d="M16.2 9.8C13.3 9.8 11 11.7 11 14.1C11 16.5 13.3 18.4 16.2 18.4C16.8 18.4 17.4 18.3 18 18.1L20 19.2L19.5 17.3C20.7 16.5 21.4 15.4 21.4 14.1C21.4 11.7 19.1 9.8 16.2 9.8Z" fill="currentColor" fill-opacity="0.72" />
+    </template>
+    <!-- Duotone Smart Watch -->
+    <template v-else-if="name === 'watch'">
+      <rect x="8.5" y="2.2" width="7" height="3.2" rx="1.4" fill="#169B84" fill-opacity="0.45" />
+      <rect x="8.5" y="18.6" width="7" height="3.2" rx="1.4" fill="#169B84" fill-opacity="0.45" />
+      <rect x="5.5" y="5" width="13" height="14" rx="3.8" fill="#169B84" fill-opacity="0.18" stroke="#169B84" stroke-width="1.9" />
+      <path d="M9.5 12H11L12 10L13.2 14L14.2 12H15.2" stroke="#169B84" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+    </template>
+    <!-- Duotone Thermometer -->
+    <template v-else-if="name === 'thermometer'">
+      <path d="M14.5 14.2V5.5A2.5 2.5 0 0 0 9.5 5.5V14.2A4.2 4.2 0 1 0 14.5 14.2Z" fill="#E05A4F" fill-opacity="0.18" stroke="#D46515" stroke-width="1.9" />
+      <circle cx="12" cy="17.2" r="2.2" fill="#E05A4F" />
+      <line x1="12" y1="10.5" x2="12" y2="16" stroke="#E05A4F" stroke-width="2" stroke-linecap="round" />
+    </template>
+    <!-- Duotone Glucometer -->
+    <template v-else-if="name === 'glucometer'">
+      <rect x="5.5" y="3" width="13" height="15.5" rx="3.5" fill="#2794B8" fill-opacity="0.18" stroke="#2794B8" stroke-width="1.9" />
+      <rect x="8.2" y="5.8" width="7.6" height="5.2" rx="1.4" fill="#2794B8" />
+      <circle cx="12" cy="14.6" r="1.4" fill="#2794B8" />
+      <rect x="10.4" y="18.5" width="3.2" height="3" rx="0.8" fill="#2794B8" fill-opacity="0.6" />
+    </template>
+    <!-- Duotone Chat Summary Bubble -->
+    <template v-else-if="name === 'chatBubble'">
+      <path d="M4.5 5.5C4.5 4.4 5.4 3.5 6.5 3.5H17.5C18.6 3.5 19.5 4.4 19.5 5.5V14.5C19.5 15.6 18.6 16.5 17.5 16.5H10L6 20V16.5H6.5C5.4 16.5 4.5 15.6 4.5 14.5V5.5Z" fill="#169B84" fill-opacity="0.2" stroke="#169B84" stroke-width="1.9" stroke-linejoin="round" />
+      <line x1="8.5" y1="8.5" x2="15.5" y2="8.5" stroke="#169B84" stroke-width="2" stroke-linecap="round" />
+      <line x1="8.5" y1="12.2" x2="13" y2="12.2" stroke="#169B84" stroke-width="2" stroke-linecap="round" />
     </template>
   </svg>
 </template>

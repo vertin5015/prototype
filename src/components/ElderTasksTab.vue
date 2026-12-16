@@ -339,8 +339,15 @@ function openArticle(id: string) {
             @click="openArticle(art.id)"
           >
             <div class="e-body font-bold text-ink">{{ art.title }}</div>
-            <div class="mt-1 text-[13.5px] text-ink-sub">
-              {{ art.category }} · {{ art.duration }}
+            <div class="mt-1 flex items-center gap-1.5 text-[13.5px] text-ink-sub">
+              <span
+                v-if="art.fromChild"
+                class="rounded-full bg-ochre-soft px-2 py-0.5 text-[12px] font-bold text-ochre"
+              >
+                女儿推荐
+              </span>
+              <span v-else>{{ art.category }}</span>
+              <span>· {{ art.duration }}</span>
             </div>
           </button>
           <button

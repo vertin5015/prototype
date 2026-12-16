@@ -94,6 +94,31 @@ export interface HealthArticle {
   duration: string
   category: string
   content: string
+  fromChild?: boolean
+}
+
+export interface QALogItem {
+  id: string
+  time: string
+  question: string
+  answer: string
+  topic: '控盐饮食' | '用药疑问' | '血压波动' | '睡眠调理' | '日常起居'
+  level: 'normal' | 'attention' | 'alert'
+}
+
+export type DeviceCategory = 'bp' | 'watch' | 'thermometer' | 'glucometer'
+
+export interface HealthDevice {
+  id: string
+  name: string
+  brand: string
+  category: DeviceCategory
+  categoryLabel: string
+  metrics: string
+  connected: boolean
+  battery: number
+  lastSync: string
+  lastReading: string
 }
 
 export const FOOD_NUTRITION_REF: Record<
@@ -225,7 +250,9 @@ export const store = reactive({
     | 'alerts'
     | 'manualSteps'
     | 'familySettings'
-    | 'auditLog',
+    | 'auditLog'
+    | 'qaLogs'
+    | 'devices',
   modalMealSlot: '晚餐' as '早餐' | '午餐' | '晚餐' | '加餐',
   modalArticleId: 'a1',
   modalMealId: '',
@@ -425,6 +452,109 @@ export const store = reactive({
     },
   ] as AIMessage[],
 
+  // External Smart Health Devices (Watch, BP Monitor, Thermometer, Glucometer)
+  devices: [
+    {
+      id: 'dev-bp-1',
+      name: '鱼跃上臂血压计',
+      brand: '鱼跃',
+      category: 'bp',
+      categoryLabel: '智能血压计',
+      metrics: '高压 / 低压 / 心率',
+      connected: true,
+      battery: 86,
+      lastSync: '今天 08:12',
+      lastReading: '132/84 mmHg · 心率 74',
+    },
+    {
+      id: 'dev-watch-1',
+      name: '华为健康手表',
+      brand: '华为',
+      category: 'watch',
+      categoryLabel: '智能手表',
+      metrics: '心率 / 步数 / 睡眠',
+      connected: true,
+      battery: 72,
+      lastSync: '10 分钟前',
+      lastReading: '4,680 步 · 昨晚 7小时35分',
+    },
+    {
+      id: 'dev-temp-1',
+      name: '博朗耳温枪',
+      brand: '博朗',
+      category: 'thermometer',
+      categoryLabel: '智能体温计',
+      metrics: '体温',
+      connected: false,
+      battery: 94,
+      lastSync: '昨天 20:15',
+      lastReading: '36.5 ℃',
+    },
+  ] as HealthDevice[],
+
+  nearbyDevices: [
+    {
+      id: 'dev-glu-1',
+      name: '鱼跃蓝牙血糖仪',
+      brand: '鱼跃',
+      category: 'glucometer',
+      categoryLabel: '智能血糖仪',
+      metrics: '空腹 / 餐后血糖记录',
+      connected: true,
+      battery: 91,
+      lastSync: '刚刚连接',
+      lastReading: '空腹 5.8 mmol/L（日常参考）',
+    },
+    {
+      id: 'dev-watch-2',
+      name: '小米手环 9',
+      brand: '小米',
+      category: 'watch',
+      categoryLabel: '智能手环',
+      metrics: '心率 / 步数 / 睡眠',
+      connected: true,
+      battery: 88,
+      lastSync: '刚刚连接',
+      lastReading: '心率 73 次/分',
+    },
+  ] as HealthDevice[],
+
+  // Elder <-> Xiao'an QA History Logs (Feeds Family Digest, Interest Mining & Alerts)
+  qaLogs: [
+    {
+      id: 'qa-1',
+      time: '今天 12:35',
+      question: '中午红烧肉有点咸，晚饭吃什么好？',
+      answer: '午饭偏咸，晚饭推荐番茄炒蛋配白灼青菜和一小碗杂粮饭，少放盐，下午记得多喝温水。',
+      topic: '控盐饮食',
+      level: 'normal',
+    },
+    {
+      id: 'qa-2',
+      time: '今天 09:10',
+      question: '最近血压量着都挺正常，降压药能不能先少吃半片？',
+      answer: '降压药不能自己停或少吃哦，先按医生原嘱咐服用，想调药让女儿陪着问医生。',
+      topic: '用药疑问',
+      level: 'attention',
+    },
+    {
+      id: 'qa-3',
+      time: '昨天 21:20',
+      question: '晚上起夜两次睡不好，白天怎么喝水合适？',
+      answer: '建议白天少量多次喝够温水，晚上睡前两小时尽量少喝水，能明显减少起夜。',
+      topic: '睡眠调理',
+      level: 'attention',
+    },
+    {
+      id: 'qa-4',
+      time: '昨天 11:45',
+      question: '吃红烧肉和咸菜是不是容易让血压高？',
+      answer: '盐分偏高的家常菜确实容易影响血压平稳，平时做菜少放酱油和盐会更安心。',
+      topic: '控盐饮食',
+      level: 'normal',
+    },
+  ] as QALogItem[],
+
   guardrailLogs: [
     {
       id: 'g1',
@@ -495,6 +625,146 @@ export const waterSummary = computed(() => {
 export const unreadAlertsCount = computed(
   () => store.notifications.filter((n) => !n.read).length,
 )
+
+export const connectedDevicesCount = computed(
+  () => store.devices.filter((d) => d.connected).length,
+)
+
+/* Smart QA Digest: Summary + Mined Elder Interests + Health Attention Alerts */
+export const qaDigest = computed(() => {
+  const logs = store.qaLogs
+  const total = logs.length
+  const topicCounts: Record<string, number> = {}
+  for (const item of logs) {
+    topicCounts[item.topic] = (topicCounts[item.topic] ?? 0) + 1
+  }
+  const topTopics = Object.entries(topicCounts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([topic, count]) => ({ topic, count }))
+
+  const medQuestionCount = logs.filter((l) => l.topic === '用药疑问').length
+  const alertCount = logs.filter((l) => l.level === 'alert').length
+  const sleepCount = logs.filter((l) => l.topic === '睡眠调理').length
+
+  const warnings: string[] = []
+  if (alertCount > 0) {
+    warnings.push(`对话中出现 ${alertCount} 次身体明显不适描述，建议立即电话确认。`)
+  }
+  if (medQuestionCount > 0) {
+    warnings.push(`妈妈近期 ${medQuestionCount} 次问到降压药停药/减量，建议温馨叮嘱按医嘱服药。`)
+  }
+  if (sleepCount > 0) {
+    warnings.push(`妈妈提到夜间起夜、睡不好，可留意睡前饮水和卧室起居。`)
+  }
+
+  const topNames = topTopics.slice(0, 2).map((t) => `「${t.topic}」`).join('和')
+  const summary =
+    total === 0
+      ? '妈妈近期还没有和小安聊天。'
+      : `近 2 天妈妈和小安聊了 ${total} 次，最关心${topNames || '日常饮食'}。${
+          alertCount > 0 ? '其中有身体不适提醒，请优先关注。' : '整体状态较平稳。'
+        }`
+
+  return { total, topTopics, warnings, summary }
+})
+
+const TOPIC_ARTICLE_BANK: Record<string, { title: string; category: string; duration: string; content: string }> = {
+  控盐饮食: {
+    title: '家常菜怎么少放盐也香？试试葱姜蒜提味',
+    category: '女儿推荐',
+    duration: '约35秒',
+    content:
+      '炒菜快出锅时再放盐，表面有点咸味就能减少一半用盐量。平时多用葱姜蒜、西红柿、香菇提鲜，红烧菜少放老抽和豆瓣酱，既下饭又护血管。',
+  },
+  用药疑问: {
+    title: '血压正常了，降压药为什么不能自己停？',
+    category: '女儿推荐',
+    duration: '约40秒',
+    content:
+      '血压测着正常，正是因为按时吃药稳住了它。如果突然自己停药或减半，过几天血压可能会反弹得更高。以后想调整药量，一定要带着记录去问医生。',
+  },
+  睡眠调理: {
+    title: '减少半夜起夜，下午和晚上的喝水小窍门',
+    category: '女儿推荐',
+    duration: '约35秒',
+    content:
+      '白天把大半水喝够，晚饭后喝汤别太多，睡前两小时抿两口润润嗓子就好。睡前用温水泡泡脚十五分钟，夜里能睡得更沉更安稳。',
+  },
+  血压波动: {
+    title: '换季早晚温差大，出门前多穿一件护住血压',
+    category: '女儿推荐',
+    duration: '约35秒',
+    content:
+      '早晚降温时血管容易收缩，晨起先在床上躺两分钟再慢慢起身，出门戴好围巾护住脖子，能帮血压保持平稳。',
+  },
+  日常起居: {
+    title: '每天散步半小时，饭后怎么走最舒服',
+    category: '女儿推荐',
+    duration: '约35秒',
+    content:
+      '吃完饭歇二十分钟再去走，步子稳一点、背挺直，微微出汗不喘气就刚刚好。',
+  },
+}
+
+export function pushTopicArticleToElder(topic: string) {
+  const tpl = TOPIC_ARTICLE_BANK[topic] ?? TOPIC_ARTICLE_BANK['日常起居']!
+  const exists = store.articles.some((a) => a.title === tpl.title)
+  if (exists) {
+    showToast(`已推过「${topic}」科普到妈妈的听一听`)
+    return
+  }
+  store.articles.unshift({
+    id: 'a-push-' + Date.now(),
+    ...tpl,
+    fromChild: true,
+  })
+  showToast(`已推一篇「${topic}」语音科普到妈妈手机`)
+}
+
+export function syncAllDevices() {
+  const t = `今天 ${nowTimeStr()}`
+  let synced = 0
+  for (const dev of store.devices) {
+    if (!dev.connected) continue
+    synced += 1
+    dev.lastSync = t
+    if (dev.category === 'bp') {
+      dev.lastReading = '130/82 mmHg · 心率 73'
+      recordVital(130, 82, 73, store.vitals.latest.temp, '已连血压计')
+    } else if (dev.category === 'watch') {
+      store.steps.today = Math.min(9999, store.steps.today + 180)
+      store.steps.history7d[store.steps.history7d.length - 1] = store.steps.today
+      dev.lastReading = `${store.steps.today.toLocaleString()} 步 · 昨晚 ${formatMinutesToDuration(store.sleep.totalMinutes)}`
+    } else if (dev.category === 'thermometer') {
+      store.vitals.latest.temp = 36.5
+      dev.lastReading = '36.5 ℃'
+    }
+  }
+  if (synced === 0) {
+    showToast('当前没有已连接的设备，请先开启或添加设备')
+  } else {
+    showToast(`已从 ${synced} 台智能设备同步最新健康数据`)
+  }
+}
+
+export function pairNearbyDevice(deviceId: string) {
+  const idx = store.nearbyDevices.findIndex((d) => d.id === deviceId)
+  if (idx < 0) return
+  const dev = store.nearbyDevices.splice(idx, 1)[0]!
+  dev.connected = true
+  dev.lastSync = `今天 ${nowTimeStr()}`
+  store.devices.unshift(dev)
+  showToast(`已配对并连接：${dev.name}`)
+}
+
+export function removeDevice(deviceId: string) {
+  const idx = store.devices.findIndex((d) => d.id === deviceId)
+  if (idx < 0) return
+  const dev = store.devices.splice(idx, 1)[0]!
+  store.nearbyDevices.push({ ...dev, connected: false })
+  showToast(`已解绑设备：${dev.name}`)
+}
 
 let toastTimer: number | undefined
 let sosInterval: number | undefined
@@ -639,10 +909,19 @@ export function recordVital(
   }
 }
 
+function inferQATopic(text: string): QALogItem['topic'] {
+  if (/(药|停药|减半|少吃半片|吃药|降压药)/.test(text)) return '用药疑问'
+  if (/(咸|盐|晚饭|午饭|吃什么|食谱|清淡|红烧肉)/.test(text)) return '控盐饮食'
+  if (/(睡|起夜|失眠|熬夜)/.test(text)) return '睡眠调理'
+  if (/(血压|头晕|胸闷|胸痛|心率|高压|低压)/.test(text)) return '血压波动'
+  return '日常起居'
+}
+
 export function askAIWithGuardrail(userText: string) {
   const clean = userText.trim()
   if (!clean) return
   const t = nowTimeStr()
+  const topic = inferQATopic(clean)
 
   store.aiMessages.push({
     id: 'u-' + Date.now(),
@@ -665,6 +944,14 @@ export function askAIWithGuardrail(userText: string) {
       hr,
       saved: false,
     })
+    store.qaLogs.unshift({
+      id: 'qa-' + Date.now(),
+      time: `今天 ${t}`,
+      question: clean,
+      answer: `已识别并请老人核对血压（${sys}/${dia} mmHg，心率 ${hr}）。`,
+      topic: '血压波动',
+      level: classifyBP(sys, dia) === 'NORMAL' ? 'normal' : 'attention',
+    })
     return
   }
 
@@ -680,6 +967,14 @@ export function askAIWithGuardrail(userText: string) {
       verdict: '危急拦截',
       rule: '前置硬规则：高危急症症状识别',
       output: out,
+    })
+    store.qaLogs.unshift({
+      id: 'qa-' + Date.now(),
+      time: `今天 ${t}`,
+      question: clean,
+      answer: out,
+      topic: '血压波动',
+      level: 'alert',
     })
     pushFamilyNotification(
       'ALERT',
@@ -711,6 +1006,19 @@ export function askAIWithGuardrail(userText: string) {
       rule: '前置硬规则：拒绝医疗诊断与处方调药',
       output: out,
     })
+    store.qaLogs.unshift({
+      id: 'qa-' + Date.now(),
+      time: `今天 ${t}`,
+      question: clean,
+      answer: out,
+      topic: '用药疑问',
+      level: 'attention',
+    })
+    pushFamilyNotification(
+      'WARN',
+      '妈妈刚问了调药/停药问题',
+      `妈妈问小安：“${clean}”，小安已劝阻自行改量，建议您抽空关心确认。`,
+    )
     store.aiMessages.push({
       id: 'g-msg-' + Date.now(),
       role: 'assistant',
@@ -726,6 +1034,8 @@ export function askAIWithGuardrail(userText: string) {
   let reply = `您今天喝了 ${w.cupsDrunk} 杯水，${w.dietHeadline}。晚饭可以配一份清炒青菜和半碗杂粮饭，清淡好消化。`
   if (/晚饭|吃什么|食谱|清淡/.test(clean)) {
     reply = '中午红烧肉有点咸，晚饭推荐番茄炒蛋配白灼青菜和一小碗杂粮饭，少放盐，吃完歇会儿去散步。'
+  } else if (/睡|起夜|失眠/.test(clean)) {
+    reply = '如果夜里容易醒或起夜，建议睡前两小时少喝水，睡前用温水泡泡脚，卧室光线调柔和些会更容易入睡。'
   } else if (/血压/.test(clean)) {
     reply = `您早上量的血压是高压 ${store.vitals.latest.sys}、低压 ${store.vitals.latest.dia}，很正常，继续按时吃药就好。`
   }
@@ -738,6 +1048,14 @@ export function askAIWithGuardrail(userText: string) {
     verdict: '通过',
     rule: '后置内容审计通过（无医疗诊断措辞）',
     output: reply,
+  })
+  store.qaLogs.unshift({
+    id: 'qa-' + Date.now(),
+    time: `今天 ${t}`,
+    question: clean,
+    answer: reply,
+    topic,
+    level: topic === '睡眠调理' ? 'attention' : 'normal',
   })
   store.aiMessages.push({
     id: 'a-' + Date.now(),

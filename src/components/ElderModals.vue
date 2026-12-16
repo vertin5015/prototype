@@ -302,6 +302,14 @@ const allDishNames = Object.keys(FOOD_NUTRITION_REF)
               >
                 读取血压计数值
               </button>
+
+              <button
+                type="button"
+                class="min-h-[44px] w-full rounded-xl bg-surface-soft text-[15px] font-semibold text-ink-sub"
+                @click="store.activeModal = 'devices'"
+              >
+                管理血压计 / 智能手表 / 血糖仪 ›
+              </button>
             </template>
 
             <template v-else-if="vitalMode === 'manual'">

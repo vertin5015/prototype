@@ -5,6 +5,8 @@ import {
   store,
   todayCalories,
   waterSummary,
+  connectedDevicesCount,
+  syncAllDevices,
   toggleSpeak,
   type VitalLevel,
 } from '../stores/healthStore'
@@ -142,9 +144,13 @@ const sparkPolyline = computed(() => sparkPoints.value.map((p) => `${p.x},${p.y}
           <Icon name="heart" :size="23" />
           <span>血压与心率</span>
         </h2>
-        <span class="rounded-full bg-jade-soft px-2.5 py-0.5 text-[13px] font-semibold text-jade">
-          {{ store.vitals.latest.bpSource }}
-        </span>
+        <button
+          type="button"
+          class="rounded-full bg-jade-soft px-3 py-1 text-[13px] font-bold text-jade active:bg-jade/15"
+          @click="store.activeModal = 'devices'"
+        >
+          已连 {{ connectedDevicesCount }} 台设备 ›
+        </button>
       </div>
 
       <div class="mt-4">
@@ -195,14 +201,24 @@ const sparkPolyline = computed(() => sparkPoints.value.map((p) => `${p.x},${p.y}
         </div>
       </div>
 
-      <button
-        type="button"
-        class="e-body mt-4 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border border-jade/20 bg-jade-soft font-bold text-jade transition-colors active:bg-jade/15"
-        @click="store.activeModal = 'vitals'"
-      >
-        <Icon name="heart" :size="20" />
-        <span>去量血压</span>
-      </button>
+      <div class="mt-4 flex gap-2.5">
+        <button
+          type="button"
+          class="e-body flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl border border-jade/20 bg-jade-soft font-bold text-jade transition-colors active:bg-jade/15"
+          @click="store.activeModal = 'vitals'"
+        >
+          <Icon name="heart" :size="20" />
+          <span>去量血压</span>
+        </button>
+        <button
+          type="button"
+          class="e-sub flex min-h-[52px] shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-surface-soft px-4 font-bold text-ink active:bg-ink/10"
+          @click="syncAllDevices"
+        >
+          <Icon name="watch" :size="20" />
+          <span>同步设备</span>
+        </button>
+      </div>
     </section>
 
     <!-- 3. 今日步数与近7天趋势结论 -->
