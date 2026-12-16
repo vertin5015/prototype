@@ -1,5 +1,22 @@
-# Vue 3 + TypeScript + Vite
+# 原型截图
 
-This template should help get you started developing with Vue 3 and TypeScript in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+### 登录页
+![](./images/1.png)
 
-Learn more about the recommended Project Setup and IDE Support in the [Vue Docs TypeScript Guide](https://vuejs.org/guide/typescript/overview.html#project-setup).
+### 老人端首页
+![](./images/2.png)
+
+### 老人端 AI 页
+![](./images/3.png)
+
+### 老人端数据页
+![](./images/4.png)
+
+### 子女端首页
+![](./images/5.png)
+
+### 子女端趋势页
+![](./images/6.png)
+
+### 子女端设置页
+![](./images/7.png)
